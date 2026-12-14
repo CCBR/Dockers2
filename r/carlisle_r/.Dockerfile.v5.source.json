@@ -1,0 +1,5 @@
+{
+  "repository": "CCBR/CARLISLE",
+  "commit": "f0455bcd2dcb549f89dfe1f2e9423479d85e54e3",
+  "dockerfile": "docker/carlisle_r/Dockerfile"
+}

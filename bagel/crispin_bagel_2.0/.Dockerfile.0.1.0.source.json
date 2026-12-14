@@ -1,0 +1,5 @@
+{
+  "repository": "CCBR/CRISPIN",
+  "commit": "b09244e32956805c9c1afbdd500aaff045f9a221",
+  "dockerfile": "docker/bagel/Dockerfile"
+}
