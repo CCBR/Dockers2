@@ -1,5 +1,7 @@
 ## Dockers2 development version
 
+- Import 20 active container recipes so their images can be rebuilt and published to Docker Hub and GHCR. (#538, @kelly-sovacool)
+- Use a separately licensed Novoalign installation for CHARLIE reference creation and NCLscan with the STAR/UCSC/Cufflinks image. (#538, @kelly-sovacool)
 - Restore builds of six existing container images for publication to both registries. (#520, @kelly-sovacool)
 - Create a documentation website with a searchable container catalog: https://ccbr.github.io/Dockers2. (#490, @kelly-sovacool)
 - Switch from GitFlow to GitHub Flow: publish stable images with version tags and `-dev` previews. (#461, @kelly-sovacool)

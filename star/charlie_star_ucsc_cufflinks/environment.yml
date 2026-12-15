@@ -2,15 +2,13 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - argparse
   - bedtools=2.29.0
   - blat=35
   - bowtie2=2.5.1
   - bwa=0.7.17
   - cufflinks=2.2.1
   - gffread
-  - HTSeq
-  - novoalign=3.07.00
+  - htseq
   - numpy
   - pandas
   - pysam

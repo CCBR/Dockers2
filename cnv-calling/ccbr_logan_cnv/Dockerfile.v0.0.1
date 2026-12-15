@@ -33,11 +33,14 @@ RUN git clone https://github.com/cancerit/alleleCount ac \
 ENV PATH="/opt2/alleleCount/bin:$PATH"
 ENV LD_LIBARY_PATH="/opt2/alleleCount/lib"
 
-#CNVKIT
+# Match the CNVkit revision in dnousome/ccbr_logan_cnv:v0.0.1.
+ARG CNVKIT_REF=b873b869fc712deb144c76f307d0f4cfbc5462ff
 RUN git clone https://github.com/etal/cnvkit \
 && cd cnvkit/ \
-&& pip3 install --upgrade pip \
-&& pip install -e .
+&& git checkout --detach "${CNVKIT_REF}" \
+&& python3 -m pip install --upgrade pip \
+&& python3 -m pip install . \
+&& cnvkit.py version
 
 ##Clean up folders
 WORKDIR /opt2

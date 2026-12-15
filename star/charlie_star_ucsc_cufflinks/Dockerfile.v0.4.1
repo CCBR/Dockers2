@@ -25,12 +25,13 @@ RUN wget https://github.com/marvin-jens/find_circ/archive/refs/tags/v${VERSION}.
     cd find_circ-${VERSION}
 ENV PATH="/opt2/find_circ-${VERSION}/:$PATH"
 
-# install nclscan
+# Install NCLscan; licensed Novoalign binaries are supplied at runtime.
 ENV NCLSCAN_VERSION=1.7.0
 RUN wget https://github.com/TreesLab/NCLscan/archive/refs/tags/v${NCLSCAN_VERSION}.tar.gz -O nclscan.tar.gz && \
     tar -xzvf nclscan.tar.gz -C /opt2/ && \
     cd /opt2/NCLscan-${NCLSCAN_VERSION}/bin/ && \
-    make
+    make && \
+    test -x AssembleExons && test -x RmBadMapping
 ENV PATH="/opt2/NCLscan-${NCLSCAN_VERSION}/:/opt2/NCLscan-${NCLSCAN_VERSION}/bin:${PATH}"
 
 # Save Dockerfile in the docker

@@ -14,10 +14,9 @@ WORKDIR /opt2
 RUN wget https://github.com/dieterich-lab/DCC/archive/${DCC_VERSION}.zip -O dcc.zip && \
     unzip dcc.zip && \
     cd DCC-${DCC_VERSION} && \
-    pip install numpy==1.21.0 && \
-    python setup.py install
+    python -m pip install --only-binary=HTSeq numpy==1.21.0 HTSeq==1.99.2 .
 ENV PYTHONPATH="/usr/local/lib/python3.8/dist-packages/"
-RUN which DCC && DCC -h
+RUN python -c 'import HTSeq, pysam' && DCC -h
 
 # Save Dockerfile in the docker
 ARG DOCKERFILE="Dockerfile.v0.2.1"
