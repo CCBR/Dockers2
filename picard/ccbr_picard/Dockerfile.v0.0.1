@@ -1,0 +1,21 @@
+# Recovered from nciccbr/ccbr_picard:v0.0.1.
+FROM ubuntu:18.04
+
+RUN mkdir -p /data2 /opt2/picard
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y default-jre wget && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt2/picard
+ENV PICARD_VERSION="2.11.0"
+RUN wget -O picard_2.11.0.jar "https://github.com/broadinstitute/picard/releases/download/${PICARD_VERSION}/picard.jar"
+# Use the original Cloud Picard JAR without vendoring the binary or replacing it with a different build.
+COPY --from=nciccbr/ccbr_picard@sha256:34742f8c8af592851d0aff59f9441abd746c38ba8af068249c19ac50d2e7bd3e /opt2/picard/picard.jar /opt2/picard/picard.jar
+RUN echo '3053df1181fb87c68730a72d11729a02dab27e7e2d33d5385d6928f41d67520a  picard.jar' | sha256sum -c - && \
+    chmod a+x /opt2/picard/*.jar
+ENV PICARDJARPATH=/opt2/picard
+
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2
