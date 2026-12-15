@@ -407,7 +407,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="add-a-versioned-dockerfile" class="level3">
 <h3 class="anchored" data-anchor-id="add-a-versioned-dockerfile">2. Add a versioned Dockerfile</h3>
-<p>For a new image, create a directory and copy the template:</p>
+<p>For a new image, group it under the main tool it installs. For a bundle without one primary tool, use an existing group or one named for its purpose. Keep existing image names in the subdirectory, even if they include a pipeline name. Create the directory and copy the template:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> exampletool/ccbr_exampletool_1.2.3</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> template.Dockerfile exampletool/ccbr_exampletool_1.2.3/Dockerfile.v1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The Dockerfile’s directory becomes the image name; the part after <code>Dockerfile.</code> becomes its tag. This example produces the stable images <code>nciccbr/ccbr_exampletool_1.2.3:v1</code> and <code>ghcr.io/ccbr/ccbr_exampletool_1.2.3:v1</code>. Use a unique image name made of lowercase letters and numbers separated by <code>.</code>, <code>_</code>, or <code>-</code>, and a numbered tag such as <code>v1</code> or <code>v1.2.3</code>. A plain <code>Dockerfile</code> does not trigger an automatic build.</p>
