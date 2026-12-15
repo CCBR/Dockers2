@@ -1,0 +1,22 @@
+# Recovered from nciccbr/ccrgb_qctools:v4.0.
+# Source manifest: sha256:e91780e5b9b2736b6904b4f7be88b847f1bb547b4172a0000c8d9ef3beeb01a2
+FROM nciccbr/ccrgb_qctools:v3.3@sha256:c22f7b3dd366d5ad773622930ce13031ea3957e52d7aee8d367cec50616ba0e5
+
+ARG BUILD_DATE="230815"
+ARG BUILD_TAG="v4.0"
+ARG REPONAME="ccrgb_qctools"
+ENV BUILD_DATE=${BUILD_DATE}
+ENV BUILD_TAG=${BUILD_TAG}
+ENV REPONAME=${REPONAME}
+
+RUN pip3 install SigProfilerMatrixGenerator && \
+    python -c "from SigProfilerMatrixGenerator import install as genInstall; genInstall.install('GRCh37', rsync=False, bash=True)" && \
+    python -c "from SigProfilerMatrixGenerator import install as genInstall; genInstall.install('GRCh38', rsync=False, bash=True)"
+
+COPY Dockerfile.v4.0 /opt2/Dockerfile_${REPONAME}.${BUILD_TAG}
+RUN chmod a+r /opt2/Dockerfile_${REPONAME}.${BUILD_TAG}
+RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    apt-get autoclean && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/{apt,dpkg,cache,log}/
+WORKDIR /data2
