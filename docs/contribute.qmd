@@ -25,7 +25,10 @@ Run the remaining commands from the repository root.
 
 ### 2. Add a versioned Dockerfile
 
-For a new image, create a directory and copy the template:
+For a new image, group it under the main tool it installs. For a bundle
+without one primary tool, use an existing group or one named for its purpose.
+Keep existing image names in the subdirectory, even if they include a
+pipeline name. Create the directory and copy the template:
 
 ```sh
 mkdir -p exampletool/ccbr_exampletool_1.2.3

@@ -1,0 +1,5 @@
+{
+  "repository": "CCBR/CHARLIE",
+  "commit": "706cf910a140cf015f67cc8bead0fbaa86092d4d",
+  "dockerfile": "docker/dcc/Dockerfile"
+}
