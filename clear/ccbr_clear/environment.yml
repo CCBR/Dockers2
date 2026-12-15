@@ -1,0 +1,23 @@
+name: clear
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - bedtools
+  - bowtie
+  - circexplorer2
+  - cufflinks
+  - docopt
+  - hisat2
+  - pip
+  - pybedtools
+  # Older builds can resolve against OpenSSL 1.1 but still load libcrypto.so.1.0.0.
+  - pysam=0.16.0.1
+  - python=2.7
+  - scipy
+  - setuptools
+  - stringtie
+  - tophat
+  - ucsc-gtftogenepred
+  - ucsc-genepredtogtf

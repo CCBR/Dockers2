@@ -1,0 +1,5 @@
+{
+  "repository": "CCBR/LOGAN",
+  "commit": "74a1d9002b4ad1ac5d7aed67215bc2b0283a7aaa",
+  "dockerfile": "docker/logan_base/Dockerfile"
+}

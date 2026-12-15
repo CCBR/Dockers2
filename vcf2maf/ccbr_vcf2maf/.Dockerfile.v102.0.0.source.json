@@ -1,0 +1,5 @@
+{
+  "repository": "CCBR/XAVIER",
+  "commit": "b7327e491fe90f578ea9758dc2dc1a4bf219fd21",
+  "dockerfile": "docker/vcf2maf/Dockerfile"
+}
