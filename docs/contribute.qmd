@@ -192,6 +192,11 @@ for instructions.
 
 ### Shared workflow behavior
 
+The automatic, manual, and dispatch Docker build workflows use the same
+`CCBR/actions@v0.9` minor release tag so they pick up patch releases
+automatically. Do not downgrade to `v0.8`, which ignores `registries` and
+only publishes to Docker Hub.
+
 When publishing generates a README update, the workflows use the CCBR-bot
 GitHub App to merge its PR. They use the `CCBR_BOT_CLIENT_ID` variable and
 `CCBR_BOT_PRIVATE_KEY` secret; fork PRs and manual builds without publishing
