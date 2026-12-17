@@ -11,7 +11,7 @@ import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 WORKFLOW_NAMES = ["auto", "manual", "dispatch"]
-RELEASE_TAG = re.compile(r"v\d+\.\d+\.\d+")
+MINOR_RELEASE_TAG = re.compile(r"v(\d+)\.(\d+)")
 
 
 def load_workflow(name):
@@ -54,15 +54,15 @@ def run_workflow_script(step, tmp_path, **variables):
     return result, output.read_text() if output.exists() else ""
 
 
-def test_build_workflows_pin_one_ccbr_actions_release():
+def test_build_workflows_use_one_supported_ccbr_actions_minor_tag():
     refs = {
         ref for name in WORKFLOW_NAMES for ref in ccbr_action_refs(load_workflow(name))
     }
     assert len(refs) == 1, f"CCBR/actions refs differ across workflows: {refs}"
     ref = refs.pop()
-    assert RELEASE_TAG.fullmatch(ref)
-    # GitHub App authentication for README merges requires v0.9.2 or later.
-    assert tuple(map(int, ref[1:].split("."))) >= (0, 9, 2)
+    release = MINOR_RELEASE_TAG.fullmatch(ref)
+    assert release, f"Use a minor tag to receive CCBR/actions patch updates: {ref}"
+    assert tuple(map(int, release.groups())) >= (0, 9)
 
 
 @pytest.mark.parametrize(
