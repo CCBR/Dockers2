@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccrgb_qctools:v4.0`. (#583, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_picard:v0.0.1`. (#581, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_atacseq:v1.10`. (#572, @kelly-sovacool)
 - Import 20 active container recipes so their images can be rebuilt and published to Docker Hub and GHCR. (#538, @kelly-sovacool)
