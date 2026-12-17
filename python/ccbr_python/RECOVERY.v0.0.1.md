@@ -9,8 +9,13 @@ The final image installs 455 historical Ubuntu packages over that base. The
 Launchpad URLs and SHA256 checksums in `ubuntu-packages.v0.0.1.tsv` come from
 the original image's `apt-cache dumpavail`, selecting installed versions that
 differ from the base. Epochs remain in the dpkg inventory, but not in `.deb`
-filenames. A separate download stage verifies every checksum; its software is
-not copied into the final image.
+filenames. Five checksum-pinned `ADD` instructions bootstrap only the original
+`ca-certificates`, `libidn11`, `libssl1.0.0`, `openssl`, and `wget` packages.
+Their remaining dependencies are already present in the original base.
+The recipe then downloads all 455 packages with certificate verification,
+checks every SHA256, and installs them using apt with remote sources disabled.
+The downloaded archives are removed in the same installation step. There is
+one original `FROM`, no mutable apt bootstrap, and no auxiliary build stage.
 
 `dpkg.v0.0.1.tsv` records all 548 original dpkg packages.
 `pip.v0.0.1.txt` records the complete active Python 2 and Python 3 distribution

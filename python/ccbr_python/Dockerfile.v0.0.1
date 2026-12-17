@@ -1,22 +1,24 @@
 # Recovered from nciccbr/ccbr_python:v0.0.1.
 # Source manifest: sha256:12c2b23f25f5d11f1d8dbadc8ad70d41dc4f3519808a80124c9a7b7275e935ca
-# Keep only the final FROM uppercase for the publishing action's base-image parser.
-from ubuntu:24.04 AS ubuntu-packages
-
-RUN apt-get update && apt-get install --yes --no-install-recommends ca-certificates wget
-COPY ubuntu-packages.v0.0.1.tsv /opt/ubuntu-packages.tsv
-RUN mkdir /packages && \
-    awk '!/^#/ {print $1, $2, $3}' /opt/ubuntu-packages.tsv | \
-    xargs -n 3 -P 8 sh -c 'wget --quiet --tries=3 --timeout=120 -O "/packages/$2" "$3" && \
-        printf "%s  %s\n" "$1" "/packages/$2" | sha256sum --check --status' sh
-
 FROM ubuntu:xenial-20190610@sha256:3288f31c6b3760981b5a9ad8fc13735d236cb1f5bae79b2d0750bcadfb00fed5
 
+ADD --checksum=sha256:fe13c894f94e883b0927fdf6c7fe2894aa86b4f46cb4d1647a5efbe73d60261b https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20170717~16.04.2_all.deb /bootstrap/
+ADD --checksum=sha256:ff64890d738c3885f45d7182c2cb0966be2c41fff1083bd3da67963fb6fb3cef https://launchpad.net/ubuntu/+archive/primary/+files/libidn11_1.32-3ubuntu1.2_amd64.deb /bootstrap/
+ADD --checksum=sha256:f63de9f1ad1c05e7fcb52a0f24841ed4660c0d99172ceebe22f0e419f0446bd3 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.0.0_1.0.2g-1ubuntu4.15_amd64.deb /bootstrap/
+ADD --checksum=sha256:4d3869493219d3b6a8002f5db148fafe94f9b8d82dea35e3e9b477c0e8fa52ed https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.0.2g-1ubuntu4.15_amd64.deb /bootstrap/
+ADD --checksum=sha256:09e1416e4e374210791ce765e15823f6587e00b1dea4d40d239560758a93c753 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.17.1-1ubuntu1.5_amd64.deb /bootstrap/
+RUN DEBIAN_FRONTEND=noninteractive dpkg --install /bootstrap/*.deb && rm -rf /bootstrap
+
 RUN mkdir -p /data /opt
+COPY ubuntu-packages.v0.0.1.tsv /opt/ubuntu-packages.tsv
 # Install the exact original package set, without consulting today's apt indexes.
-RUN --mount=type=bind,from=ubuntu-packages,source=/packages,target=/packages \
+RUN mkdir /packages && \
+    awk '!/^#/ {print $1, $2, $3}' /opt/ubuntu-packages.tsv | \
+    xargs -n 3 -P 8 sh -c 'wget --no-verbose --tries=3 --timeout=120 -O "/packages/$2" "$3" && \
+        printf "%s  %s\n" "$1" "/packages/$2" | sha256sum --check --status' sh && \
     DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- /packages/*.deb
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- /packages/*.deb && \
+    rm -rf /packages
 COPY dpkg.v0.0.1.tsv /opt/dpkg.expected.tsv
 RUN dpkg-query -W '-f=${Package}\t${Version}\t${Architecture}\n' > /opt/dpkg.actual.tsv && \
     diff -u /opt/dpkg.expected.tsv /opt/dpkg.actual.tsv
