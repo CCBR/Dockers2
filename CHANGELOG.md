@@ -1,6 +1,7 @@
 ## Dockers2 development version
 
 - Restore the recipe for rebuilding `ccbr_python:v0.0.1`. (#582, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_atacseq:v1.10`. (#572, @kelly-sovacool)
 - Import 20 active container recipes so their images can be rebuilt and published to Docker Hub and GHCR. (#538, @kelly-sovacool)
 - Use a separately licensed Novoalign installation for CHARLIE reference creation and NCLscan with the STAR/UCSC/Cufflinks image. (#538, @kelly-sovacool)
 - Restore builds of six existing container images for publication to both registries. (#520, @kelly-sovacool)
