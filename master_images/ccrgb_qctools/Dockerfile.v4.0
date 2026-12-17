@@ -1,0 +1,39 @@
+# Recovered from nciccbr/ccrgb_qctools:v4.0.
+# Source manifest: sha256:e91780e5b9b2736b6904b4f7be88b847f1bb547b4172a0000c8d9ef3beeb01a2
+FROM nciccbr/ccrgb_qctools:v3.3@sha256:c22f7b3dd366d5ad773622930ce13031ea3957e52d7aee8d367cec50616ba0e5
+
+ARG BUILD_DATE="230815"
+ARG BUILD_TAG="v4.0"
+ARG REPONAME="ccrgb_qctools"
+ENV BUILD_DATE=${BUILD_DATE}
+ENV BUILD_TAG=${BUILD_TAG}
+ENV REPONAME=${REPONAME}
+
+# Match the Python distributions installed on top of the original v3.3 base.
+RUN pip3 install \
+        SigProfilerMatrixGenerator==1.2.17 sigProfilerPlotting==1.3.15 \
+        joblib==1.3.2 pandas==1.5.3 patsy==0.5.3 scikit-learn==1.3.0 \
+        statsmodels==0.14.0 threadpoolctl==3.2.0
+
+# The download host now serves TSB files that fail SigProfiler's own checksums,
+# and the installer exits 0 after deleting them. Install the original files instead.
+COPY sigprofiler_tsb_v4.0.sha256 smoke_sigprofiler_v4.0.py /tmp/sigprofiler/
+RUN --mount=type=bind,from=nciccbr/ccrgb_qctools@sha256:e91780e5b9b2736b6904b4f7be88b847f1bb547b4172a0000c8d9ef3beeb01a2,source=/usr/local/lib/python3.8/dist-packages/SigProfilerMatrixGenerator/references/chromosomes/tsb,target=/mnt/original-tsb \
+    set -e && \
+    (cd /mnt/original-tsb && sha256sum -c --quiet /tmp/sigprofiler/sigprofiler_tsb_v4.0.sha256) && \
+    for genome in GRCh37 GRCh38; do \
+        tar -C /mnt/original-tsb -cf - "$genome" | gzip -1 > "/tmp/sigprofiler/$genome.tar.gz" && \
+        python -c "from SigProfilerMatrixGenerator import install as genInstall; genInstall.install('$genome', offline_files_path='/tmp/sigprofiler/')"; \
+    done && \
+    tsb="$(python -c 'import os, SigProfilerMatrixGenerator as s; print(os.path.join(os.path.dirname(s.__file__), "references/chromosomes/tsb"))')" && \
+    (cd "$tsb" && sha256sum -c --quiet /tmp/sigprofiler/sigprofiler_tsb_v4.0.sha256) && \
+    python /tmp/sigprofiler/smoke_sigprofiler_v4.0.py && \
+    rm -rf /tmp/sigprofiler
+
+COPY Dockerfile.v4.0 /opt2/Dockerfile_${REPONAME}.${BUILD_TAG}
+RUN chmod a+r /opt2/Dockerfile_${REPONAME}.${BUILD_TAG}
+RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    apt-get autoclean && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/{apt,dpkg,cache,log}/
+WORKDIR /data2
