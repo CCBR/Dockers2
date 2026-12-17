@@ -9,7 +9,11 @@ ENV BUILD_DATE=${BUILD_DATE}
 ENV BUILD_TAG=${BUILD_TAG}
 ENV REPONAME=${REPONAME}
 
-RUN pip3 install SigProfilerMatrixGenerator && \
+# Match the Python distributions installed on top of the original v3.3 base.
+RUN pip3 install \
+        SigProfilerMatrixGenerator==1.2.17 sigProfilerPlotting==1.3.15 \
+        joblib==1.3.2 pandas==1.5.3 patsy==0.5.3 scikit-learn==1.3.0 \
+        statsmodels==0.14.0 threadpoolctl==3.2.0 && \
     python -c "from SigProfilerMatrixGenerator import install as genInstall; genInstall.install('GRCh37', rsync=False, bash=True)" && \
     python -c "from SigProfilerMatrixGenerator import install as genInstall; genInstall.install('GRCh38', rsync=False, bash=True)"
 
