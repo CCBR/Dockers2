@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore recipes for rebuilding three Ubuntu 20.04 base images, `ccbr_r_4.3.0:v1`, and `ccbr_cvbio_3.0.0:v1.0.1`. (#601, @kelly-sovacool)
 - Restore `ccbr_python:v0.0.1` with its original Ubuntu and Python package versions. (#582, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccrgb_qctools:v4.0`. (#583, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_picard:v0.0.1`. (#581, @kelly-sovacool)
