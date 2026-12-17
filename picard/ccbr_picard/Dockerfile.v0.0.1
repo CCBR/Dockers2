@@ -25,7 +25,8 @@ RUN --mount=type=bind,from=packages,source=/debs,target=/tmp/debs \
 
 WORKDIR /opt2/picard
 ENV PICARD_VERSION="2.11.0"
-RUN wget -O picard_2.11.0.jar "https://github.com/broadinstitute/picard/releases/download/${PICARD_VERSION}/picard.jar"
+RUN wget -O picard_2.11.0.jar "https://github.com/broadinstitute/picard/releases/download/${PICARD_VERSION}/picard.jar" && \
+    echo '09b67259b69f1b8832f2d9e94365427d26a58733e890cfc629a635ce9b9bd369  picard_2.11.0.jar' | sha256sum -c -
 # Use the original Cloud Picard JAR without vendoring the binary or replacing it with a different build.
 COPY --from=nciccbr/ccbr_picard@sha256:34742f8c8af592851d0aff59f9441abd746c38ba8af068249c19ac50d2e7bd3e /opt2/picard/picard.jar /opt2/picard/picard.jar
 RUN echo '3053df1181fb87c68730a72d11729a02dab27e7e2d33d5385d6928f41d67520a  picard.jar' | sha256sum -c - && \
