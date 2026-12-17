@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore `ccbr_python:v0.0.1` with its original Ubuntu and Python package versions. (#582, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccrgb_qctools:v4.0`. (#583, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_picard:v0.0.1`. (#581, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_atacseq:v1.10`. (#572, @kelly-sovacool)
