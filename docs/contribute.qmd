@@ -197,6 +197,10 @@ The automatic, manual, and dispatch Docker build workflows use the same
 automatically. Do not downgrade to `v0.8`, which ignores `registries` and
 only publishes to Docker Hub.
 
+Dependabot still checks `CCBR/*` actions on its monthly schedule, but
+exempts them from the seven-day cooldown. This keeps a recent patch from
+making the current sliding tag ineligible.
+
 When publishing generates a README update, the workflows use the CCBR-bot
 GitHub App to merge its PR. They use the `CCBR_BOT_CLIENT_ID` variable and
 `CCBR_BOT_PRIVATE_KEY` secret; fork PRs and manual builds without publishing
