@@ -1,0 +1,12 @@
+FROM nciccbr/ccbr_ubuntu_base_20.04:v7@sha256:b5be30d72a47cb51e5928e0f0e68e5a473769ca7a4080cc8859ab32c78ebce04
+
+RUN pip3 install --no-cache-dir \
+        Cython==3.0.11 RSeQC==4.0.0 bx-python==0.13.0 \
+        pyBigWig==0.3.23 pyparsing==3.2.0 && \
+    tin.py -h
+
+COPY Dockerfile.v3 /opt2/Dockerfile
+
+WORKDIR /data2
+
+RUN apt-get clean
