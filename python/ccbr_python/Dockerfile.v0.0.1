@@ -1,6 +1,7 @@
 # Recovered from nciccbr/ccbr_python:v0.0.1.
 # Source manifest: sha256:12c2b23f25f5d11f1d8dbadc8ad70d41dc4f3519808a80124c9a7b7275e935ca
-FROM ubuntu:24.04 AS ubuntu-packages
+# Keep only the final FROM uppercase for the publishing action's base-image parser.
+from ubuntu:24.04 AS ubuntu-packages
 
 RUN apt-get update && apt-get install --yes --no-install-recommends ca-certificates wget
 COPY ubuntu-packages.v0.0.1.tsv /opt/ubuntu-packages.tsv
@@ -12,9 +13,10 @@ RUN mkdir /packages && \
 FROM ubuntu:xenial-20190610@sha256:3288f31c6b3760981b5a9ad8fc13735d236cb1f5bae79b2d0750bcadfb00fed5
 
 RUN mkdir -p /data /opt
-COPY --from=ubuntu-packages /packages /packages
 # Install the exact original package set, without consulting today's apt indexes.
-RUN DEBIAN_FRONTEND=noninteractive dpkg --install /packages/*.deb && rm -rf /packages
+RUN --mount=type=bind,from=ubuntu-packages,source=/packages,target=/packages \
+    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- /packages/*.deb
 COPY dpkg.v0.0.1.tsv /opt/dpkg.expected.tsv
 RUN dpkg-query -W '-f=${Package}\t${Version}\t${Architecture}\n' > /opt/dpkg.actual.tsv && \
     diff -u /opt/dpkg.expected.tsv /opt/dpkg.actual.tsv
