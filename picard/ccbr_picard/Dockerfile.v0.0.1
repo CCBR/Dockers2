@@ -1,10 +1,25 @@
 # Recovered from nciccbr/ccbr_picard:v0.0.1.
-FROM ubuntu:18.04
+FROM ubuntu:22.04 AS packages
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+RUN mkdir /debs && \
+    while read -r filename checksum url; do \
+        curl --fail --location --retry 3 "$url" --output "/debs/$filename" && \
+        echo "$checksum  /debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv
+
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
 
 RUN mkdir -p /data2 /opt2/picard
-RUN apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y default-jre wget && \
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages; no current apt repository may fill a gap.
+RUN --mount=type=bind,from=packages,source=/debs,target=/tmp/debs \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
