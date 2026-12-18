@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_rsem_1.3.3:v1.0` with its original parent image and Ubuntu package versions. (#687, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_rna:v0.0.1` with its original Ubuntu, Python, and R package versions. (#690, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_arriba_2.0.0:v0.0.1` with its original Ubuntu, R, and source package versions. (#696, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_khmer_3.0.0:v1` with its original base image layers and package versions. (#628, @kelly-sovacool)
