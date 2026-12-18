@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_ucsc:v1` with its original Ubuntu, conda, and Python package versions. (#676, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_kraken_v2.1.1:v0.0.1` with its original Ubuntu package versions and Krona taxonomy. (#653, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_bam2strandedbw:v0.0.1` with its original Ubuntu package versions. (#649, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_tobias:v2` with its original parent image and Python package versions. (#623, @kelly-sovacool)
