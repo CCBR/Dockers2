@@ -1,0 +1,77 @@
+# ccbr_kraken_v2.1.1 Dockerfile (v0.0.1)
+# Recovered from nciccbr/ccbr_kraken_v2.1.1:v0.0.1
+# (sha256:5c0af0fc7e1567e099fb56e4cd74db5b252bd8eed8a8035789b0dbe94f297093).
+# Source: https://github.com/CCBR/Dockers/blob/1ba1a0889a7845d5f2e28d9787ca158d1ae60479/common/ccbr_kraken_v2.1.1/Dockerfile
+# Ubuntu packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER Skyler Kuhn <kuhnsa@nih.gov>
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:51650de9a87e47b87eaed3d2dd4680ef60fec90bba11ae629441355f5a4faff8 https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20201027ubuntu0.18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:048d0f4c0138b41df07a329544df55b0424adf8cfb30f4daf21124897090ba39 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:5fd3a2e6f62b8c2a402ad805b47db07cce0d659b97fbcff4d03860eb0e377905 https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (build-essential, wget, curl, zlib1g-dev, make,
+# python, perl, g++, locales and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt2
+
+# Kraken release v2.1.1: https://github.com/DerrickWood/kraken2/releases
+ADD --checksum=sha256:8f3e928cdb32b9e8e6f55b44703d1557b2a5fc3f30f63e8d16e465e19a81dee4 https://github.com/DerrickWood/kraken2/archive/v2.1.1.tar.gz /opt2/
+RUN tar -xzf v2.1.1.tar.gz && \
+	rm v2.1.1.tar.gz && \
+	cd kraken2-2.1.1 && \
+	./install_kraken2.sh . && \
+	chmod a+rX /opt2/kraken2-2.1.1/*
+
+# Add kraken2 to PATH
+ENV PATH="/opt2/kraken2-2.1.1":$PATH
+
+WORKDIR /opt2
+
+# Krona release v2.7.1: https://github.com/marbl/Krona/releases
+ADD --checksum=sha256:5e204791387a2a625c9d8dd8ed63ed2d895e2c76171fec5cf9b0c8deb266e9e0 https://github.com/marbl/Krona/archive/v2.7.1.tar.gz /opt2/
+RUN tar -xzf v2.7.1.tar.gz && \
+	rm v2.7.1.tar.gz && \
+	cd Krona-2.7.1/KronaTools && \
+	./install.pl && \
+	mkdir -p /opt2/Krona-2.7.1/KronaTools/taxonomy
+# The original ran ./updateTaxonomy.sh, which builds taxonomy.tab from the NCBI taxonomy
+# current at build time (2020-11-09). NCBI's live dump has changed since, so reuse the
+# original database from the immutable original image instead of regenerating it.
+COPY --from=nciccbr/ccbr_kraken_v2.1.1@sha256:5c0af0fc7e1567e099fb56e4cd74db5b252bd8eed8a8035789b0dbe94f297093 /opt2/Krona-2.7.1/KronaTools/taxonomy/taxonomy.tab /opt2/Krona-2.7.1/KronaTools/taxonomy/taxonomy.tab
+RUN echo 'b8455fc923f6bfa0d05e1f4e8ea443e4d36995e9a33ab3b843d1cb65dfe0d3da  /opt2/Krona-2.7.1/KronaTools/taxonomy/taxonomy.tab' | sha256sum -c -
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+RUN kraken2 --version | head -1 | grep -qx 'Kraken version 2.1.1' && \
+    ktImportTaxonomy 2>&1 | grep -q 'KronaTools 2.7.1'
+
+# Dockerfile to build image located at /opt2/Dockerfile
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2
