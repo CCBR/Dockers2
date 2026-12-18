@@ -1,4 +1,6 @@
-FROM ubuntu:20.04
+# Pinned rebuild of nciccbr/ccbr_ubuntu_base_20.04:v5
+# (original linux/amd64 manifest sha256:e4450dda335155de9a3398425bf7f66c6acf97a184e591c117ed96d1312329b5).
+FROM ubuntu:20.04@sha256:554e40b15453c788ec799badf0f1ad05c3e5c735b53f940feb8f27cf2ec570c5
 LABEL maintainer "Vishal Koparde *(kopardev on GitHub)*"
 LABEL github_handle="kopardev"
 
@@ -14,12 +16,20 @@ RUN mkdir -p /opt2 && mkdir -p /data2
 ENV TZ=America/New_York
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
+# Use the Ubuntu archive as it was when the original image was built.
+# The snapshot is served over HTTPS, so install the original CA certificates first.
+ADD --checksum=sha256:ec23973dbb9317eb746d44aa6795556ee591d75eb9f7292a6672e69f215afcb9 https://snapshot.ubuntu.com/ubuntu/20230703T144936Z/pool/main/c/ca-certificates/ca-certificates_20230311ubuntu0.20.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:f8804911b1a7c3952e2139c67a25b60ee638bd56f01b082c1e1d51d4cd883a4d https://snapshot.ubuntu.com/ubuntu/20230703T144936Z/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.19_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:79de2a04bc439a6d554e3c258ec3ec4da343b8fe32c723c7c2fcd0b93a9c1e0d https://snapshot.ubuntu.com/ubuntu/20230703T144936Z/pool/main/o/openssl/openssl_1.1.1f-1ubuntu2.19_amd64.deb /tmp/bootstrap/
+RUN DEBIAN_FRONTEND=noninteractive dpkg --install /tmp/bootstrap/*.deb && rm -rf /tmp/bootstrap && \
+	cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+	sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/20230703T144936Z/#' /etc/apt/sources.list
 RUN apt update && apt-get -y upgrade
 # Set the locale
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		locales build-essential cmake cpanminus && \
 	localedef -i en_US -f UTF-8 en_US.UTF-8 && \
-	cpanm FindBin Term::ReadLine
+	cpanm https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.53.tar.gz Term::ReadLine
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bcftools \
@@ -86,12 +96,12 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 RUN ln -s /usr/bin/python3.8 /usr/bin/python \
 	&& ln -s /usr/bin/python2.7 /usr/bin/python2
 
-RUN python3 -m pip install --upgrade pip && \
-	pip3 install numpy && \
-	pip3 install scipy && \
-	pip3 install argparse && \
-	pip3 install pandas && \
-	pip3 install pysam
+RUN python3 -m pip install --upgrade pip==23.1.2 && \
+	pip3 install numpy==1.24.4 && \
+	pip3 install scipy==1.10.1 && \
+	pip3 install argparse==1.4.0 && \
+	pip3 install pandas==2.0.3 python-dateutil==2.8.2 pytz==2023.3 six==1.16.0 tzdata==2023.3 && \
+	pip3 install pysam==0.21.0 cython==0.29.35
 
 #install R
 RUN apt-get install -y r-base r-base-dev r-base-core
@@ -103,7 +113,8 @@ RUN chmod a+r /opt2/Dockerfile_${REPONAME}.${BUILD_TAG}
 COPY argparse.bash /opt2
 RUN chmod -R a+rx /opt2/argparse.bash
 ENV PATH="/opt2/:$PATH"
-RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+RUN mv /etc/apt/sources.list.orig /etc/apt/sources.list && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
     apt-get autoclean && \
     apt-get autoremove -y && \
     rm -rf /var/lib/{apt,dpkg,cache,log}/

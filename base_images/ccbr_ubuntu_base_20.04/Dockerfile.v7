@@ -1,4 +1,6 @@
-FROM ubuntu:20.04
+# Pinned rebuild of nciccbr/ccbr_ubuntu_base_20.04:v7
+# (original linux/amd64 manifest sha256:b5be30d72a47cb51e5928e0f0e68e5a473769ca7a4080cc8859ab32c78ebce04).
+FROM ubuntu:20.04@sha256:e5a6aeef391a8a9bdaee3de6b28f393837c479d8217324a2340b64e45a81e0ef
 LABEL maintainer "Vishal Koparde *(kopardev on GitHub)*"
 LABEL github_handle="kopardev"
 
@@ -14,12 +16,20 @@ RUN mkdir -p /opt2 && mkdir -p /data2
 ENV TZ=America/New_York
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
+# Use the Ubuntu archive as it was when the original image was built.
+# The snapshot is served over HTTPS, so install the original CA certificates first.
+ADD --checksum=sha256:70961a11b08e2025d07a559285a58f9f27650f275ffe1188fa4bd77375dd244a https://snapshot.ubuntu.com/ubuntu/20241029T173813Z/pool/main/c/ca-certificates/ca-certificates_20240203~20.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:5ee003b8cb132a05e05a01f313c50d3d1fa90d4503bd45daa2a1d672ea73a6c1 https://snapshot.ubuntu.com/ubuntu/20241029T173813Z/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:62c48deef5e84e62490ceac90f312287c38004f70ec406b769d3352b2cfcd965 https://snapshot.ubuntu.com/ubuntu/20241029T173813Z/pool/main/o/openssl/openssl_1.1.1f-1ubuntu2.23_amd64.deb /tmp/bootstrap/
+RUN DEBIAN_FRONTEND=noninteractive dpkg --install /tmp/bootstrap/*.deb && rm -rf /tmp/bootstrap && \
+	cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+	sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/20241029T173813Z/#' /etc/apt/sources.list
 RUN apt update && apt-get -y upgrade
 # Set the locale
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		locales build-essential cmake cpanminus && \
 	localedef -i en_US -f UTF-8 en_US.UTF-8 && \
-	cpanm FindBin Term::ReadLine
+	cpanm https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.54.tar.gz Term::ReadLine
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bcftools \
@@ -84,14 +94,15 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 
 # Install conda and give write permissions to conda folder
 RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
-    wget --quiet "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh" -O ~/miniforge3.sh && \
+    wget --quiet "https://github.com/conda-forge/miniforge/releases/download/24.9.0-0/Miniforge3-24.9.0-0-Linux-x86_64.sh" -O ~/miniforge3.sh && \
+    echo "a75b489adb52effd81d15f0e700c0803992fe6a2357e8eb80685a529df7daa48  /root/miniforge3.sh" | sha256sum --check && \
     /bin/bash ~/miniforge3.sh -b -p /opt2/conda && \
     rm ~/miniforge3.sh && chmod 777 -R /opt2/conda/
 ENV PATH="/opt2/conda/bin:$PATH"
 RUN conda config --add channels bioconda
 RUN conda config --add channels conda-forge
 RUN conda config --add channels r
-RUN conda upgrade conda
+RUN conda install --yes conda-forge::conda==24.9.2=py312h7900ff3_0
 
 # R, python, and other packages available in conda should be installed with mamba here.
 # Specify all dependencies in environment.yml
@@ -100,20 +111,31 @@ RUN conda upgrade conda
 # RUN mamba env create -n ${CONDA_ENV} -f /data2/environment.yml && \
 #     echo "conda activate ${CONDA_ENV}" > ~/.bashrc
 # ENV PATH="/opt2/conda/envs/${CONDA_ENV}/bin:$PATH"
-RUN mamba install -c bioconda \
-	salmon=1.10
+RUN mamba install --yes -c bioconda \
+	bioconda::salmon==1.10.3=h6dccd9a_2 \
+	conda-forge::boost-cpp==1.85.0=h3c6214e_4 \
+	conda-forge::libboost==1.85.0=h0ccab89_4 \
+	conda-forge::libboost-devel==1.85.0=h00ab1b0_4 \
+	conda-forge::libboost-headers==1.85.0=ha770c72_4 \
+	conda-forge::libhwloc==2.11.1=default_hecaa2ac_1000 \
+	conda-forge::libjemalloc==5.3.0=h5888daf_1 \
+	conda-forge::tbb==2021.13.0=h84d6215_0
 
 ENV PYTHONPATH=""
 # Fix python
 RUN ln -s /opt2/conda/bin/python3 /usr/bin/python \
 	&& ln -s /usr/bin/python2.7 /usr/bin/python2
-RUN python3 -m pip install --upgrade pip \
-	argparse \
-	biopython \
-	numpy \
-	pandas \
-	pysam \
-	scipy
+RUN python3 -m pip install --upgrade pip==24.3.1 \
+	argparse==1.4.0 \
+	biopython==1.84 \
+	numpy==2.1.2 \
+	pandas==2.2.3 \
+	pysam==0.22.1 \
+	scipy==1.14.1 \
+	python-dateutil==2.9.0.post0 \
+	pytz==2024.2 \
+	six==1.16.0 \
+	tzdata==2024.2
 
 # cleanup etc
 # Save Dockerfile in the docker
@@ -123,7 +145,8 @@ COPY argparse.bash /opt2
 RUN chmod -R a+rx /opt2/argparse.bash
 ENV PATH="/opt2/:$PATH"
 
-RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+RUN mv /etc/apt/sources.list.orig /etc/apt/sources.list && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
     apt-get autoclean && \
     apt-get autoremove -y && \
     rm -rf /var/lib/{apt,dpkg,cache,log}/

@@ -1,4 +1,6 @@
-FROM ubuntu:20.04
+# Pinned rebuild of nciccbr/ccbr_ubuntu_base_20.04:v6
+# (original linux/amd64 manifest sha256:81b2417749b0fb9767e5debeb5cc7c2c56861321f01f92844af5a0e773398de5).
+FROM ubuntu:20.04@sha256:a4fab1802f08df089c4b2e0a1c8f1a06f573bd1775687d07fef4076d3a2e4900
 LABEL maintainer "Vishal Koparde *(kopardev on GitHub)*"
 LABEL github_handle="kopardev"
 
@@ -14,12 +16,20 @@ RUN mkdir -p /opt2 && mkdir -p /data2
 ENV TZ=America/New_York
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
+# Use the Ubuntu archive as it was when the original image was built.
+# The snapshot is served over HTTPS, so install the original CA certificates first.
+ADD --checksum=sha256:ec23973dbb9317eb746d44aa6795556ee591d75eb9f7292a6672e69f215afcb9 https://snapshot.ubuntu.com/ubuntu/20240208T180226Z/pool/main/c/ca-certificates/ca-certificates_20230311ubuntu0.20.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:97d7f8cb9ddc7f06b23dce73a25b75e5c02ec18112c4a8e5da53624d1fd718a2 https://snapshot.ubuntu.com/ubuntu/20240208T180226Z/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.21_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:846716a8d8724a1bbdda097212d0ea8c1c53411c2307661e17305f66fc7d5b58 https://snapshot.ubuntu.com/ubuntu/20240208T180226Z/pool/main/o/openssl/openssl_1.1.1f-1ubuntu2.21_amd64.deb /tmp/bootstrap/
+RUN DEBIAN_FRONTEND=noninteractive dpkg --install /tmp/bootstrap/*.deb && rm -rf /tmp/bootstrap && \
+	cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+	sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/20240208T180226Z/#' /etc/apt/sources.list
 RUN apt update && apt-get -y upgrade
 # Set the locale
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		locales build-essential cmake cpanminus && \
 	localedef -i en_US -f UTF-8 en_US.UTF-8 && \
-	cpanm FindBin Term::ReadLine
+	cpanm https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.54.tar.gz Term::ReadLine
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bcftools \
@@ -84,7 +94,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 
 # Install conda and give write permissions to conda folder
 RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
-    wget --quiet "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh" -O ~/miniforge3.sh && \
+    wget --quiet "https://github.com/conda-forge/miniforge/releases/download/23.11.0-0/Miniforge3-23.11.0-0-Linux-x86_64.sh" -O ~/miniforge3.sh && \
+    echo "73576b96409ed38a7ca596bece058e8c77c6ef3eab42af7cfdf2ae975e8f3928  /root/miniforge3.sh" | sha256sum --check && \
     /bin/bash ~/miniforge3.sh -b -p /opt2/conda && \
     rm ~/miniforge3.sh && chmod 777 -R /opt2/conda/
 
@@ -94,13 +105,13 @@ RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
 RUN ln -s /usr/bin/python3.8 /usr/bin/python \
 	&& ln -s /usr/bin/python2.7 /usr/bin/python2
 
-RUN python3 -m pip install --upgrade pip && \
-	pip3 install biopython && \
-	pip3 install numpy && \
-	pip3 install scipy && \
-	pip3 install argparse && \
-	pip3 install pandas && \
-	pip3 install pysam
+RUN python3 -m pip install --upgrade pip==24.0 && \
+	pip3 install biopython==1.83 && \
+	pip3 install numpy==1.24.4 && \
+	pip3 install scipy==1.10.1 && \
+	pip3 install argparse==1.4.0 && \
+	pip3 install pandas==2.0.3 python-dateutil==2.8.2 pytz==2024.1 six==1.16.0 tzdata==2023.4 && \
+	pip3 install pysam==0.22.0
 
 # cleanup etc
 # Save Dockerfile in the docker
@@ -113,9 +124,13 @@ ENV PATH="/opt2/:$PATH"
 ENV PATH=$PATH:/opt2/conda/bin
 RUN conda config --add channels r
 RUN conda config --add channels bioconda
-RUN conda upgrade conda
+RUN conda install --yes \
+	conda-forge::ca-certificates==2024.2.2=hbcca054_0 \
+	conda-forge::certifi==2024.2.2=pyhd8ed1ab_0 \
+	conda-forge::openssl==3.2.1=hd590300_0
 
-RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+RUN mv /etc/apt/sources.list.orig /etc/apt/sources.list && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
     apt-get autoclean && \
     apt-get autoremove -y && \
     rm -rf /var/lib/{apt,dpkg,cache,log}/
