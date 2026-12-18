@@ -43,9 +43,9 @@ ENV PATH="/opt2/RSEM-1.3.3":$PATH
 WORKDIR /opt2
 # The HISAT2 2.2.1 source archive at this URL is identical (all 236 files) to the sources in the original.
 # HISAT2 embeds `hostname` and `date` in each binary; replay the original values per target.
-RUN curl -fsSL -o HISAT2_2.2.1.zip https://cloud.biohpc.swmed.edu/index.php/s/fE9QCsX3NH4QwBi/download && \
-    echo '48e933330d4d8470d2b3dfe7ec3918f2e98a75f7381891e23b7df1fb4f135eb1  HISAT2_2.2.1.zip' | sha256sum -c - && \
-    unzip HISAT2_2.2.1.zip && rm -f HISAT2_2.2.1.zip
+# Fetched by BuildKit because the image's 2021 CA bundle cannot verify the host's current certificate.
+ADD --checksum=sha256:48e933330d4d8470d2b3dfe7ec3918f2e98a75f7381891e23b7df1fb4f135eb1 https://cloud.biohpc.swmed.edu/index.php/s/fE9QCsX3NH4QwBi/download /opt2/HISAT2_2.2.1.zip
+RUN unzip HISAT2_2.2.1.zip && rm -f HISAT2_2.2.1.zip
 WORKDIR /opt2/hisat2-2.2.1
 RUN mkdir /tmp/buildinfo && \
     printf '#!/bin/sh\necho 4708bc59096d\n' > /tmp/buildinfo/hostname && \
