@@ -1,0 +1,70 @@
+# rstat Dockerfile (v0.0.1)
+# Recovered from nciccbr/ccbr_rstat:v0.0.1
+# (sha256:c2c4bea018ea76302998f59dbec7e1839aeaf0077792b276ad84e5036ca119d0).
+# Source: https://github.com/CCBR/Dockers/blob/d48ac1ecaba74120bc83710bd18cd2eb2f4f334d/rnaseq/ccbr_rstat/Dockerfile
+# Ubuntu and Python packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER kuhnsa@nih.gov
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2/picard/
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:51650de9a87e47b87eaed3d2dd4680ef60fec90bba11ae629441355f5a4faff8 https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20201027ubuntu0.18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:048d0f4c0138b41df07a329544df55b0424adf8cfb30f4daf21124897090ba39 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:5fd3a2e6f62b8c2a402ad805b47db07cce0d659b97fbcff4d03860eb0e377905 https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (openjdk-8-jre, samtools, python3,
+# python3-pip, locales, wget
+# and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Install pysam from pypi; versions are those the original resolved on 2020-11-05.
+ADD --checksum=sha256:51f1c7514530bd5c145d8f13ed936ad6b8bfcb8cf74e10403d0890bc986f0033 https://files.pythonhosted.org/packages/cb/28/91f26bd088ce8e22169032100d4260614fc3da435025ff389ef1d396a433/pip-20.2.4-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:107eca9050d8140910b5ea5c5a9e66313e1155eb44cc180e10f48f9cb71e8095 https://files.pythonhosted.org/packages/87/a1/73e80a7a873f3fb0e52d368a4343eb9882b737c932b95020d82251f1087e/pysam-0.16.0.1-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+RUN python3.6 -m pip install --no-index --upgrade /tmp/wheels/pip-20.2.4-py2.py3-none-any.whl && \
+	python3.6 -m pip install --no-index --no-deps /tmp/wheels/pysam-0.16.0.1-cp36-cp36m-manylinux1_x86_64.whl && \
+	python3.6 -m pip --version | grep -q '^pip 20.2.4 ' && \
+	python3.6 -c 'import pysam; assert pysam.__version__ == "0.16.0.1"' && \
+	rm -rf /tmp/wheels /root/.cache/pip
+
+# Picard Cloud
+WORKDIR /opt2/picard
+
+# Add Cloud Picard JAR release
+# The archived resources/picardcloud.jar differs from the JAR shipped in the original image,
+# so the exact JAR is taken from the immutable original image (as in ccbr_picard, #581).
+COPY --from=nciccbr/ccbr_rstat@sha256:c2c4bea018ea76302998f59dbec7e1839aeaf0077792b276ad84e5036ca119d0 /opt2/picard/picard.jar /opt2/picard/picard.jar
+RUN echo '3053df1181fb87c68730a72d11729a02dab27e7e2d33d5385d6928f41d67520a  /opt2/picard/picard.jar' | sha256sum -c - && \
+	chmod a+x /opt2/picard/*.jar
+ENV PICARDJARPATH=/opt2/picard
+
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+  && locale-gen en_US.utf8 \
+  && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+RUN samtools --version | head -1 | grep -qx 'samtools 1.7' && \
+	java -jar /opt2/picard/picard.jar SortSam --version 2>&1 | grep -q .
+
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2
