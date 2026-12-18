@@ -102,7 +102,8 @@ ENV PATH="/opt2/conda/bin:$PATH"
 RUN conda config --add channels bioconda
 RUN conda config --add channels conda-forge
 RUN conda config --add channels r
-RUN conda install --yes conda-forge::conda==24.9.2=py312h7900ff3_0
+RUN conda install --yes conda-forge::conda==24.9.2=py312h7900ff3_0 \
+	conda-forge::ca-certificates==2024.8.30=hbcca054_0 conda-forge::certifi==2024.8.30=pyhd8ed1ab_0 conda-forge::openssl==3.3.2=hb9d3cd8_0
 
 # R, python, and other packages available in conda should be installed with mamba here.
 # Specify all dependencies in environment.yml
@@ -112,6 +113,14 @@ RUN conda install --yes conda-forge::conda==24.9.2=py312h7900ff3_0
 #     echo "conda activate ${CONDA_ENV}" > ~/.bashrc
 # ENV PATH="/opt2/conda/envs/${CONDA_ENV}/bin:$PATH"
 RUN mamba install --yes -c bioconda \
+	conda-forge::ca-certificates==2024.8.30=hbcca054_0 \
+	conda-forge::certifi==2024.8.30=pyhd8ed1ab_0 \
+	conda-forge::libgcc==14.2.0=h77fa898_1 \
+	conda-forge::libgcc-ng==14.2.0=h69a702a_1 \
+	conda-forge::libgomp==14.2.0=h77fa898_1 \
+	conda-forge::libstdcxx==14.2.0=hc0a3c3a_1 \
+	conda-forge::libstdcxx-ng==14.2.0=h4852527_1 \
+	conda-forge::openssl==3.3.2=hb9d3cd8_0 \
 	bioconda::salmon==1.10.3=h6dccd9a_2 \
 	conda-forge::boost-cpp==1.85.0=h3c6214e_4 \
 	conda-forge::libboost==1.85.0=h0ccab89_4 \

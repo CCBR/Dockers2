@@ -124,6 +124,8 @@ ENV PATH=$PATH:/opt2/conda/bin
 RUN conda config --add channels r
 RUN conda config --add channels bioconda
 RUN conda install --yes \
+	conda-forge::ca-certificates==2023.7.22=hbcca054_0 \
+	conda-forge::certifi==2023.7.22=pyhd8ed1ab_0 \
 	conda-forge::brotli-python==1.1.0=py310hc6cd4ac_1 \
 	conda-forge::bzip2==1.0.8=hd590300_5 \
 	conda-forge::c-ares==1.21.0=hd590300_0 \
