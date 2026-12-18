@@ -76,15 +76,26 @@ RUN conda config --add channels r
 RUN conda config --add channels bioconda
 
 # Replaces `conda upgrade conda` and `mamba install -c bioconda picard=2.27.5` with the exact
-# package builds recorded in the original image's conda-meta. The list is in dependency order with
-# r-base linked before openjdk, as in the original, so r-base's javareconf post-link step leaves the
-# same R Java configuration.
+# package builds recorded in the original image's conda-meta, in dependency order. In the original
+# mamba install, r-base's `R CMD javareconf` post-link step left lib/R/etc/{Makeconf,ldpaths} as
+# shipped in the package, so those two files are restored from the pinned r-base package cache
+# (prefix-substituted as at link time) and checked against the original image's hashes.
 COPY conda_v1.txt /root/conda_v1.txt
 RUN conda install -y --file /root/conda_v1.txt && \
     conda list --explicit --md5 | grep '^https' | LC_ALL=C sort > /root/conda.actual && \
     grep '^https' /root/conda_v1.txt | LC_ALL=C sort | diff -u - /root/conda.actual && \
     picard MarkDuplicates --version 2>&1 | grep -qx 'Version:2.27.5' && \
-    rm /root/conda_v1.txt /root/conda.actual
+    rm /root/conda_v1.txt /root/conda.actual && \
+    pkg=/opt2/conda/pkgs/r-base-4.3.1-h93585b2_6 && \
+    for f in Makeconf ldpaths; do \
+        ph=$(awk -v f="lib/R/etc/$f" '$3 == f {print $1}' $pkg/info/has_prefix) && \
+        test -n "$ph" && \
+        sed "s|$ph|/opt2/conda|g" $pkg/lib/R/etc/$f > /opt2/conda/lib/R/etc/$f; \
+    done && \
+    printf '%s  %s\n' \
+        d95cb68ab20f6f94a0268b2a5a8dbd0e1192228a6b34d77222f1c515df960c24 /opt2/conda/lib/R/etc/Makeconf \
+        323f094e33658910ffd743a0835a89b1149f56506cfd74f54dc375649a5733ed /opt2/conda/lib/R/etc/ldpaths \
+        | sha256sum -c -
 
 WORKDIR /data2
 RUN apt-get clean && apt-get purge \
