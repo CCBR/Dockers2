@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_manorm:v1-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/4e2242e85ea8b86c57a20e79db801e89245b7805/manorm/ccbr_manorm/Dockerfile.v1
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/c0817e9822636d025391e138e0ab982fa1b4b1b7/manorm/ccbr_manorm/Dockerfile.v1
 
 
-Built on: 2026-12-18_17:16:19 
+Built on: 2026-12-18_17:56:46 
 
 Build tag: v1-dev 
 
