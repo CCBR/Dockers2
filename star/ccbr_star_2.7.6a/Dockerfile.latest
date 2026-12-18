@@ -1,0 +1,46 @@
+# Recovered from nciccbr/ccbr_star_2.7.6a:latest
+# (sha256:900815be729e189b585711e77d0e622b9cf845755f1dc5912e86a0a0f0109769).
+# Source: https://github.com/CCBR/Dockers/blob/09a2e70dd1f7dc22dc7794707978f9b374f93db1/rnaseq/ccbr_star_2.7.6a/Dockerfile
+# Ubuntu packages are pinned to the versions installed in the original image.
+FROM ubuntu:xenial-20200807@sha256:e37fbea4b19bc666db2a423389211b82815e01209b3969febcf29e172ae7ba99
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2
+
+# Bootstrap wget from the original package versions.
+ADD --checksum=sha256:ff64890d738c3885f45d7182c2cb0966be2c41fff1083bd3da67963fb6fb3cef https://launchpad.net/ubuntu/+archive/primary/+files/libidn11_1.32-3ubuntu1.2_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:152bd23fc2a2e61b142300ae190cd5abe51abc2b0eb39b327c84a24b2dc018f9 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.0.0_1.0.2g-1ubuntu4.17_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:09e1416e4e374210791ce765e15823f6587e00b1dea4d40d239560758a93c753 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.17.1-1ubuntu1.5_amd64.deb /tmp/bootstrap/
+COPY debs_latest.tsv /tmp/debs.tsv
+COPY dpkg_latest.txt /tmp/dpkg.expected
+# Install only the original packages; no current apt repository may fill a gap.
+# Each download is verified by SHA-256, so certificate validation is not relied on.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --no-check-certificate --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt2
+ADD --checksum=sha256:9320797c604673debea0fe8f2e3762db364915cc59755de1a0d87c8018f97d51 https://github.com/alexdobin/STAR/archive/2.7.6a.tar.gz /opt2/2.7.6a.tar.gz
+RUN tar -xzf 2.7.6a.tar.gz
+WORKDIR /opt2/STAR-2.7.6a/source
+# Reuse the original compile time/place string (STAR embeds it) so the binary is reproducible.
+RUN make STAR COMPTIMEPLACE="-D'COMPILATION_TIME_PLACE=\"Mon Oct 12 14:20:22 UTC 2020 5cb03ccb53b1:/opt2/STAR-2.7.6a/source\"'" && \
+    ./STAR --version | grep -qx '2.7.6a'
+
+ENV PATH="/opt2/STAR-2.7.6a/source/":$PATH
+
+WORKDIR /data2
+COPY Dockerfile.latest /opt2/Dockerfile
+
+MAINTAINER vishal.koparde@nih.gov
