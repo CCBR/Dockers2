@@ -8,7 +8,7 @@ ENV TAG="v1.0"
 # install circxplorer2 (versions pinned to those installed in the original image)
 WORKDIR /opt2
 RUN pip install CIRCexplorer2==2.3.8 docopt==0.6.2 pybedtools==0.9.0 && \
-    CIRCexplorer2 --version | grep -qx '2.3.8'
+    CIRCexplorer2 --version 2>&1 | grep -q '^2\.3\.8'
 
 # add dependencies
 # UCSC no longer publishes these v439 binaries, so copy the originals by digest and verify them.
