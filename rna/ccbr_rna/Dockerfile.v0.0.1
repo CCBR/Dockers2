@@ -1,0 +1,117 @@
+# rNA/v0.1.0 Dockerfile (tag: v0.0.1)
+# Recovered from nciccbr/ccbr_rna:v0.0.1
+# (sha256:2f0880110674e39fa8dc5189476384bd91b92ed8c8d8f302ebabe57d61da362d).
+# Source: https://github.com/CCBR/Dockers/blob/40b5aefc7497d73bf108fe4324727e35de3db985/rnaseq/ccbr_rNA/Dockerfile
+# Ubuntu, CRAN-Ubuntu, Python, and R packages are pinned to the versions installed in the original image.
+
+# Overview of rNA Dependencies
+# Python >= 3
+#    Python Packages <optional>
+#       argparse, numpy==1.18.5, pandas==0.25.3, python-dateutil==2.8.1,
+#       pytz==2020.1, six==1.15.0, xlrd==1.2.0
+# R >= 3.5
+#   R Packages <required>
+#       CRAN: 'plyr', 'plotly', 'ggplot2', 'RColorBrewer', 'gridExtra',
+#             'crosstalk', 'DT', 'reshape2', 'circlize', 'flexdashboard'
+#             'knitr', 'rmarkdown', 'argparse', 'viridis'
+#       Bioconductor: 'limma', 'edgeR', 'ComplexHeatmap'
+
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER Skyler Kuhn <kuhnsa@nih.gov>
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2
+
+WORKDIR /opt2
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:51650de9a87e47b87eaed3d2dd4680ef60fec90bba11ae629441355f5a4faff8 https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20201027ubuntu0.18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:6cba7ab11adfe998afb8a1c1b85bf1cb0449101cb4160402bac2507ccc72b632 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.7_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:26eec06c925b5468e8c80cd0645c62e0ff613e60a074e5bf92dd9df127f67660 https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.7_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (python3, python3-pip, build-essential, make,
+# git, gcc, g++, ca-certificates, libcurl4-openssl-dev, libxml2-dev, wget, zlibc, zlib1g,
+# zlib1g-dev, libssl-dev, locales, pandoc, software-properties-common, r-base 3.6.3
+# and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Install Python Packages (rNA pinned to the commit cloned by the original build)
+ADD --checksum=sha256:fab098c8a1758295dd9f57413c199f23571e8fde6cc39c22c78c961b4ac6286d https://files.pythonhosted.org/packages/54/eb/4a3642e971f404d69d4f6fa3885559d67562801b99d7592487f1ecc4e017/pip-20.3.3-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:c31647edb69fd3d465a847ea3157d37bed1f95f19760b11a47aa91c04b666314 https://files.pythonhosted.org/packages/f2/94/3af39d34be01a24a6e65433d19e107099374224905f1e0cc6bbe1fd22a2f/argparse-1.4.0-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:f718a7949d1c4f622ff548c572e0c03440b49b9531ff00e4ed5738b459f011e8 https://files.pythonhosted.org/packages/b3/a9/b1bc4c935ed063766bce7d3e8c7b20bd52e515ff1c732b02caacf7918e5a/numpy-1.18.5-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:bbe3eb765a0b1e578833d243e2814b60c825b7fdbf4cdfe8e8aae8a08ed56ecf https://files.pythonhosted.org/packages/52/3f/f6a428599e0d4497e1595030965b5ba455fd8ade6e977e3c819973c4b41d/pandas-0.25.3-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:75bb3f31ea686f1197762692a9ee6a7550b59fc6ca3a1f4b5d7e32fb98e2da2a https://files.pythonhosted.org/packages/d4/70/d60450c3dd48ef87586924207ae8907090de0b306af2bce5d134d78615cb/python_dateutil-2.8.1-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:a494d53b6d39c3c6e44c3bec237336e14305e4f29bbf800b599253057fbb79ed https://files.pythonhosted.org/packages/4f/a4/879454d49688e2fad93e59d7d4efda580b783c745fd2ec2a3adf87b0808d/pytz-2020.1-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:8b74bedcbbbaca38ff6d7491d76f2b06b3592611af620f8426e82dddb04a5ced https://files.pythonhosted.org/packages/ee/ff/48bde5c0f013094d729fe4b0316ba2a24774b3ff1c52d924a8a4cb04078a/six-1.15.0-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:e551fb498759fa3a5384a94ccd4c3c02eb7c00ea424426e212ac0c57be9dfbde https://files.pythonhosted.org/packages/b0/16/63576a1a001752e34bf8ea62e367997530dc553b689356b9879339cf45a4/xlrd-1.2.0-py2.py3-none-any.whl /tmp/wheels/
+RUN git clone https://github.com/CCBR/rNA.git && \
+    cd rNA/ && \
+    git reset --hard ab40ead8037c288d12f0855d2ef22ec9e3f5c05f && \
+    python3 -m pip install --no-index --upgrade /tmp/wheels/pip-20.3.3-py2.py3-none-any.whl && \
+    python3 -m pip install --no-index --find-links /tmp/wheels -r requirements.txt && \
+    python3 -m pip --version | grep -q '^pip 20.3.3 ' && \
+    rm -rf /tmp/wheels /root/.cache/pip
+
+
+# Install R (3.6) -- default through apt-get is 3.4.4 (edgeR needs 3.6) -- and R packages
+# For more information, check out: https://cran.r-project.org/bin/linux/ubuntu/
+# r-base 3.6.3-1bionic and the r-cran-* packages from bionic-cran35 were installed with the
+# Ubuntu packages above. The original's apt source and key configuration for that repository
+# (apt-key adv ... 51716619E084DAB9; add-apt-repository ...) is restored from the original image.
+COPY --from=nciccbr/ccbr_rna@sha256:2f0880110674e39fa8dc5189476384bd91b92ed8c8d8f302ebabe57d61da362d /etc/apt/sources.list /etc/apt/sources.list.save /etc/apt/trusted.gpg /etc/apt/
+
+# Install Required R packages
+# install.packages(c("argparse", "knitr", "plyr", "plotly", "ggplot2", "RColorBrewer"))
+# install.packages(c("shiny", "gridExtra", "flexdashboard", "rmarkdown", "crosstalk", "DT", "reshape2", "circlize", "viridis"))
+# install.packages("BiocManager"); BiocManager::install(c("limma", "edgeR", "ComplexHeatmap"))
+# resolved to the 103 CRAN/Bioconductor 3.10 package versions listed in rpkgs_v0.0.1.tsv (dependency order).
+COPY rpkgs_v0.0.1.tsv /tmp/rpkgs.tsv
+RUN mkdir /tmp/rpkgs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/rpkgs/$filename" && \
+        echo "$checksum  /tmp/rpkgs/$filename" | sha256sum -c - && \
+        R CMD INSTALL --library=/usr/local/lib/R/site-library "/tmp/rpkgs/$filename" || exit 1; \
+    done < /tmp/rpkgs.tsv && \
+    Rscript -e 'ip <- installed.packages(lib.loc = "/usr/local/lib/R/site-library"); want <- read.table("/tmp/rpkgs.tsv", sep = "\t")$V1; want <- sub("\\.tar\\.gz$", "", want); have <- paste(ip[, "Package"], ip[, "Version"], sep = "_"); stopifnot(setequal(want, have)); for (p in c("limma", "edgeR", "ComplexHeatmap", "plotly", "ggplot2", "flexdashboard", "rmarkdown", "argparse", "viridis", "DT", "circlize")) library(p, character.only = TRUE)' && \
+    rm -rf /tmp/rpkgs /tmp/rpkgs.tsv
+
+# PLEASE NOTE: The bioconductor Package, Repitools, expects a cache directory hold cache files
+# It is convenient to use  '/root/.cache/R/R.cache' because it follows the standard
+# on your operating system. If not, a temporary directory '/tmp/RtmpyUY1Zs/.Rcache'
+# that is specific to this R session will be used. This may cause problems on with
+# docker/singularity as the container filesystem is read-only. To over-come any potential
+# issues the /tmp directory may need to be added to the container's bind PATH.
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+# Add rNA to PATH
+ENV PATH="/opt2/rNA":$PATH
+
+# Clean-up Image
+RUN apt-get clean && apt-get purge && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Copy the Dockerfile used to create image in /opt2
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2

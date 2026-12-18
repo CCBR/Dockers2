@@ -1,0 +1,73 @@
+# Recovered from nciccbr/ccbr_qualimap:v0.0.1 (built 2020-10-30).
+# Source: skchronicles/Docker@94ef541 ccbr_qualimap/Dockerfile, matching /opt2/Dockerfile in the original image.
+# QualiMap v2.2.1 needs Java, R and the R packages optparse, NOISeq, Repitools, Rsamtools,
+# GenomicFeatures and rtracklayer.
+
+# ubuntu:bionic-20190612; its layers are identical to the original image's base.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+RUN mkdir -p /data2 /opt2
+WORKDIR /opt2
+
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# The original ran `apt-get upgrade`, installed Java and build dependencies, then R 3.6.3 from CRAN's
+# bionic-cran35 repository. The base has no HTTPS downloader, so apt's own helper fetches those exact
+# packages over plain HTTP; each file is verified against its recorded sha256.
+# Install only the packages recorded in the original image; no current apt repository may fill a gap.
+RUN mkdir /tmp/debs && chown _apt /tmp/debs && \
+    while read -r filename checksum url; do \
+        /usr/lib/apt/apt-helper download-file "$url" "/tmp/debs/$filename" "SHA256:$checksum" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Install Qualimap
+RUN wget -q https://bitbucket.org/kokonech/qualimap/downloads/qualimap_v2.2.1.zip && \
+    echo '08f1d66e49c83c76c56c4225c53aee44f41e0592c8bdc84b8c4ecd975700e045  qualimap_v2.2.1.zip' | sha256sum -c - && \
+    unzip qualimap_v2.2.1.zip && \
+    rm qualimap_v2.2.1.zip /root/.wget-hsts
+
+# Install the exact CRAN and Bioconductor 3.10 source packages recorded in the original image
+# from a local repository, in the order the original requested them.
+COPY rpkgs_v0.0.1.tsv /tmp/rpkgs.tsv
+COPY rlib_v0.0.1.txt /tmp/rlib.expected
+RUN mkdir -p /tmp/rrepo/src/contrib && \
+    while read -r filename checksum url; do \
+        wget -q --tries=3 --timeout=60 "$url" -O "/tmp/rrepo/src/contrib/$filename" && \
+        echo "$checksum  /tmp/rrepo/src/contrib/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/rpkgs.tsv && \
+    Rscript -e "tools::write_PACKAGES('/tmp/rrepo/src/contrib', type = 'source')" && \
+    Rscript -e "repo <- 'file:///tmp/rrepo'; \
+        install.packages('optparse', repos = repo); \
+        install.packages('XML', repos = repo); \
+        install.packages('BiocManager', repos = repo); \
+        install.packages(c('BiocVersion', 'Repitools', 'GenomicFeatures'), repos = repo); \
+        install.packages(c('NOISeq', 'Rsamtools', 'rtracklayer'), repos = repo)" && \
+    Rscript -e "ip <- installed.packages(lib.loc = '/usr/local/lib/R/site-library'); \
+        writeLines(paste(ip[, 'Package'], ip[, 'Version']))" | LC_ALL=C sort > /tmp/rlib.actual && \
+    diff -u /tmp/rlib.expected /tmp/rlib.actual && \
+    Rscript -e "for (p in c('optparse', 'NOISeq', 'Repitools', 'Rsamtools', 'GenomicFeatures', 'rtracklayer')) \
+        suppressPackageStartupMessages(library(p, character.only = TRUE))" && \
+    rm -rf /tmp/* /var/tmp/* /root/.wget-hsts
+
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+# Add QualiMap to PATH
+ENV PATH="/opt2/qualimap_v2.2.1":$PATH
+RUN qualimap --help | grep -F 'v.2.2.1'
+
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2
+
+MAINTAINER Skyler Kuhn <kuhnsa@nih.gov>

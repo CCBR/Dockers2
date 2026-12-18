@@ -1,0 +1,83 @@
+# ccbr_rsem_1.3.3 Dockerfile (v1.0)
+# Recovered from nciccbr/ccbr_rsem_1.3.3:v1.0
+# (sha256:6b04fce0d91b17371e362479a0251257cd7dc35be8f4cf6c9ec5010a9ae83d56).
+# Source: https://github.com/CCBR/Dockers/blob/7862e532da14e12ee17bddf8d76458aba0bb7436/rnaseq/ccbr_rsem_1.3.3/Dockerfile.v1.0
+# The parent image, Ubuntu packages, and source archives are pinned to the original's inputs.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v1.1@sha256:20401221864025e8c6c6228387b3b7cf0f63d8f60097a4545cc4c8c47a157a13
+
+COPY debs_v1.0.tsv /tmp/debs.tsv
+COPY dpkg_v1.0.txt /tmp/dpkg.expected
+# Replaces `apt-get update && apt-get upgrade -y` and
+# `apt-get install -y zlibc zlib1g zlib1g-dev libncurses-dev libbz2-dev liblzma-dev r-base-core libboost-dev`
+# with the exact package versions installed in the original; no current apt repository may fill a gap.
+RUN mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    rm -rf /tmp/debs /tmp/debs.tsv /tmp/dpkg.expected /tmp/dpkg.actual
+
+ADD --checksum=sha256:e6bf898291a1a350b36d8c031d3f65fc66869e6775a053af57c9cfe275f77305 https://github.com/alexdobin/STAR/archive/refs/tags/2.7.8a.tar.gz /opt2
+WORKDIR /opt2
+RUN tar xzvf 2.7.8a.tar.gz
+WORKDIR STAR-2.7.8a/source
+# STAR's Makefile builds opal.o with -march=native; prebuild it with the flags that reproduce the
+# original object byte-for-byte (the original build host was Skylake with BMI2 unavailable).
+# Reuse the original compile time/place string (STAR embeds it) so the binary is reproducible.
+RUN cd opal && g++ -c -O3 -std=c++11 -march=skylake -mno-bmi2 opal.cpp && cd .. && \
+    make STAR COMPTIMEPLACE="-D'COMPILATION_TIME_PLACE=\"Mon Mar 29 16:07:05 EDT 2021 bd12a73aac9b:/opt2/STAR-2.7.8a/source\"'" && \
+    ./STAR --version | grep -qx '2.7.8a'
+# The original image's PATH points at /opt/STAR-2.7.8a/source (not /opt2); kept as-is for parity.
+ENV PATH="/opt/STAR-2.7.8a/source":$PATH
+
+WORKDIR /opt2
+ADD --checksum=sha256:90e784dd9df8346caa2a7e3ad2ad07649608a51df1c69bfb6e16f45e611a40dc https://github.com/deweylab/RSEM/archive/v1.3.3.tar.gz /opt2
+RUN tar -xzf v1.3.3.tar.gz
+WORKDIR /opt2/RSEM-1.3.3
+RUN make && make ebseq
+ENV PATH="/opt2/RSEM-1.3.3":$PATH
+
+WORKDIR /opt2
+# The HISAT2 2.2.1 source archive at this URL is identical (all 236 files) to the sources in the original.
+# HISAT2 embeds `hostname` and `date` in each binary; replay the original values per target.
+# Fetched by BuildKit because the image's 2021 CA bundle cannot verify the host's current certificate.
+ADD --checksum=sha256:48e933330d4d8470d2b3dfe7ec3918f2e98a75f7381891e23b7df1fb4f135eb1 https://cloud.biohpc.swmed.edu/index.php/s/fE9QCsX3NH4QwBi/download /opt2/HISAT2_2.2.1.zip
+RUN unzip HISAT2_2.2.1.zip && rm -f HISAT2_2.2.1.zip
+WORKDIR /opt2/hisat2-2.2.1
+RUN mkdir /tmp/buildinfo && \
+    printf '#!/bin/sh\necho 4708bc59096d\n' > /tmp/buildinfo/hostname && \
+    printf '#!/bin/sh\nif [ "$#" -eq 0 ]; then cat /tmp/buildinfo/now; else exec /bin/date "$@"; fi\n' > /tmp/buildinfo/date && \
+    chmod +x /tmp/buildinfo/hostname /tmp/buildinfo/date && \
+    for target in \
+        'hisat2-build-s|Mon Mar 29 16:29:46 EDT 2021' \
+        'hisat2-build-l|Mon Mar 29 16:30:33 EDT 2021' \
+        'hisat2-align-s|Mon Mar 29 16:31:17 EDT 2021' \
+        'hisat2-align-l|Mon Mar 29 16:32:59 EDT 2021' \
+        'hisat2-inspect-s|Mon Mar 29 16:34:39 EDT 2021' \
+        'hisat2-inspect-l|Mon Mar 29 16:35:05 EDT 2021' \
+        'hisat2-repeat|Mon Mar 29 16:35:31 EDT 2021'; do \
+        echo "${target#*|}" > /tmp/buildinfo/now && \
+        PATH="/tmp/buildinfo:$PATH" make "${target%%|*}" || exit 1; \
+    done && \
+    make && \
+    rm -rf /tmp/buildinfo
+ENV PATH="/opt2/hisat2-2.2.1":$PATH
+
+# RSEM 1.3.3 scripts still report "RSEM v1.3.1", as in the original image.
+RUN /opt2/STAR-2.7.8a/source/STAR --version | grep -qx '2.7.8a' && \
+    rsem-calculate-expression --version | grep -q 'RSEM v1.3.1' && \
+    hisat2 --version | head -1 | grep -q 'version 2.2.1' && \
+    R --version | head -1 | grep -q 'R version 3.6.3'
+
+WORKDIR /data2
+# The original's /opt2/Dockerfile was a stale 1.3.1 recipe from the archive; embed this recipe instead.
+COPY Dockerfile.v1.0 /opt2/Dockerfile
+RUN apt-get clean
+
+MAINTAINER vishal.koparde@nih.gov
