@@ -1,0 +1,44 @@
+# Recovered from nciccbr/ccbr_cutadapt_1.18:v032219.
+# Source: CCBR/Dockers@df52505f0b89580b5496fad9e380d3152d953ea7 common/ccbr_cutadapt_1.18/Dockerfile,
+# matching /opt/Dockerfile in the original image.
+
+# Fetch the original Ubuntu packages in a separate stage; the 2018 base has no downloader.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v1.0@sha256:6bfd0177f4dc5af9c4d2dba304df0ebb38fcffe9bc1b14cd81ace33cbe3627b6 AS debs
+COPY debs_v032219.tsv /tmp/debs.tsv
+RUN mkdir /debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 -q "$url" -O "/debs/$filename" && \
+        echo "$checksum  /debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv
+
+# ubuntu:16.04 as of 2018-06-05; its layers have the same diff IDs as the original image's base.
+FROM ubuntu@sha256:689aa49d87d325f951941d789f7f7c8fae3394490cbcf084144caddba9c1be12
+
+RUN mkdir -p /data /opt
+
+COPY --from=debs /debs /tmp/debs
+COPY dpkg_v032219.txt /tmp/dpkg.expected
+# Install only the packages recorded in the original image; no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# The original ran `pip3 install --upgrade pip` (pip 18.1 on 2018-10-12), then `pip3 install cutadapt==1.18`.
+COPY pip_v032219.txt requirements_v032219.txt /tmp/
+RUN pip3 install --require-hashes -r /tmp/pip_v032219.txt && \
+    hash -r && \
+    pip3 install --require-hashes -r /tmp/requirements_v032219.txt && \
+    rm -rf /tmp/* /root/.cache && \
+    cutadapt --version
+
+COPY --chmod=0550 TruSeq_and_nextera_adapters.consolidated.fa /opt
+COPY Dockerfile.v032219 /opt/Dockerfile
+
+WORKDIR /data
+
+MAINTAINER vishal.koparde@nih.gov
