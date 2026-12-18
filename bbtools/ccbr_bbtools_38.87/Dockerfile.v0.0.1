@@ -1,0 +1,70 @@
+# BBtools/38.87 Dockerfile (v0.0.1)
+# Recovered from nciccbr/ccbr_bbtools_38.87:v0.0.1
+# (sha256:4ab85cc5add143dfa585831bff1542fb003277a998ddf5f399cd7f6bf8b74c2f).
+# Source: https://github.com/CCBR/Dockers/blob/5ee75834df641469d8e3c156f8eb27ac15f6414b/common/ccbr_bbtools_38.87/Dockerfile
+# Ubuntu packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER Skyler Kuhn <kuhnsa@nih.gov>
+
+# BBTools requires `java >= 7` to be installed on the target system.
+# In addition, it is recommended install the following programs:
+#   `samtools` (sam to bam conversion)
+#   `pigz` to speed up compression
+#   `unzip` to support zip files
+#   `bzip2` to support bzip files
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2/bin
+
+WORKDIR /opt2
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:51650de9a87e47b87eaed3d2dd4680ef60fec90bba11ae629441355f5a4faff8 https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20201027ubuntu0.18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:048d0f4c0138b41df07a329544df55b0424adf8cfb30f4daf21124897090ba39 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:5fd3a2e6f62b8c2a402ad805b47db07cce0d659b97fbcff4d03860eb0e377905 https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (groff, less, man, pigz, wget, unzip, bzip2, samtools,
+# openjdk-8-jre, locales
+# and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Install BBtools
+ADD --checksum=sha256:22ab642b8af88faf208a56763158da895004c5231df572d3163ce52fbfb63240 https://sourceforge.net/projects/bbmap/files/BBMap_38.87.tar.gz /opt2/
+RUN tar -xzf BBMap_38.87.tar.gz && \
+    rm BBMap_38.87.tar.gz
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+# Add BBtools to PATH
+ENV PATH="/opt2/bbmap":$PATH
+
+# Copy the Dockerfile used to create image in /opt2
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+COPY bin/bbtools /opt2/bin/
+RUN chmod a+rx /opt2/bin/bbtools
+ENV PATH="/opt2/bin":$PATH
+
+RUN bbduk.sh --version 2>&1 | grep -q 'BBMap version 38.87' && \
+    samtools --version | head -1 | grep -qx 'samtools 1.7'
+WORKDIR /data2
