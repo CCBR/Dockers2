@@ -1,0 +1,43 @@
+# Recovered from nciccbr/ccbr_circexplorer:v1.0
+# (sha256:152ee09b201eb72d466dad9cf3f9e2fb7fb87763e3bb24c3e9f697e89671b034).
+# Source: https://github.com/CCBR/Dockers/blob/09a2e70dd1f7dc22dc7794707978f9b374f93db1/rnaseq/ccbr_circexplorer/Dockerfile
+# The parent digest is the exact ccbr_ubuntu_base_20.04:v2.1 image used by the original build.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v2.1@sha256:973e25e6a2114eaf1290c90fc4cc7e89fd641e6e77d05a713c1854cc2013ef81
+ENV TAG="v1.0"
+
+# install circxplorer2 (versions pinned to those installed in the original image)
+WORKDIR /opt2
+RUN pip install CIRCexplorer2==2.3.8 docopt==0.6.2 pybedtools==0.9.0 && \
+    CIRCexplorer2 --version | grep -qx '2.3.8'
+
+# add dependencies
+# UCSC no longer publishes these v439 binaries, so copy the originals by digest and verify them.
+WORKDIR /usr/local/bin
+COPY --from=nciccbr/ccbr_circexplorer@sha256:152ee09b201eb72d466dad9cf3f9e2fb7fb87763e3bb24c3e9f697e89671b034 \
+    /usr/local/bin/genePredToGtf /usr/local/bin/gtfToGenePred \
+    /usr/local/bin/bedGraphToBigWig /usr/local/bin/bedToBigBed /usr/local/bin/
+RUN echo 'af170d9927d301cf7c113de6ac172969c2923f54b9946efbef11e38e5d0a7f13  genePredToGtf' > /tmp/ucsc.sha256 && \
+    echo 'c7d181e1f8d0a74a7df449347f750392a2313e02bc247f9686ea6712a46d2dbe  gtfToGenePred' >> /tmp/ucsc.sha256 && \
+    echo '2500af3e1cb28cf4fc89cbd7426d5e5649da33abf842dc0113f8ce8916375956  bedGraphToBigWig' >> /tmp/ucsc.sha256 && \
+    echo 'd75db049ac2e46d3c4840e8b8014d5b4f89b21a63b935d6df759fe11384138bd  bedToBigBed' >> /tmp/ucsc.sha256 && \
+    sha256sum -c /tmp/ucsc.sha256 && \
+    chmod a+x genePredToGtf gtfToGenePred bedGraphToBigWig bedToBigBed
+
+COPY Dockerfile.v1.0 /opt2/Dockerfile.${TAG}
+RUN if [ -f /opt2/Dockerfile ];then rm -f /opt2/Dockerfile;fi && \
+    chmod a+r /opt2/Dockerfile.${TAG} && \
+    ln -s Dockerfile.${TAG} /opt2/Dockerfile
+WORKDIR /data2
+
+# clean up
+RUN apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    apt-get autoclean && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/{apt,dpkg,cache,log}/
+
+# details
+LABEL maintainer="vishal.koparde@nih.gov"
+LABEL github_handle="kopardev"
+ARG BUILD_DATE
+LABEL build_date=$BUILD_DATE
