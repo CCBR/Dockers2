@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_ubuntu_base_20.04:v7-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/5c8736b2ebf0116735257d2e64cc205b29c737cf/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v7
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/655b12e34e7720cfc0e392f6e7370706b048ce35/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v7
 
 
-Built on: 2026-12-18_17:23:01 
+Built on: 2026-12-18_17:47:24 
 
 Build tag: v7-dev 
 
