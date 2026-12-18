@@ -29,7 +29,7 @@ RUN apt update && apt-get -y upgrade
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		locales build-essential cmake cpanminus && \
 	localedef -i en_US -f UTF-8 en_US.UTF-8 && \
-	cpanm https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.54.tar.gz Term::ReadLine
+	cpanm http://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.54.tar.gz Term::ReadLine
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bcftools \
