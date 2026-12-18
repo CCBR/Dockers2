@@ -76,7 +76,9 @@ RUN conda config --add channels r
 RUN conda config --add channels bioconda
 
 # Replaces `conda upgrade conda` and `mamba install -c bioconda picard=2.27.5` with the exact
-# package builds recorded in the original image's conda-meta.
+# package builds recorded in the original image's conda-meta. The list is in dependency order with
+# r-base linked before openjdk, as in the original, so r-base's javareconf post-link step leaves the
+# same R Java configuration.
 COPY conda_v1.txt /root/conda_v1.txt
 RUN conda install -y --file /root/conda_v1.txt && \
     conda list --explicit --md5 | grep '^https' | LC_ALL=C sort > /root/conda.actual && \
