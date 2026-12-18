@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_khmer_3.0.0:v1` with its original base image layers and package versions. (#628, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_qualimap:v0.0.1` with its original Ubuntu, QualiMap, and R package versions. (#695, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_fastqvalidator:v0.1.0` with its original Ubuntu package and fastQValidator source versions. (#668, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_cutadapt_1.18:v032219` with its original Ubuntu and Python package versions. (#664, @kelly-sovacool)
