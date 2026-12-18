@@ -1,5 +1,12 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_qualimap:v0.0.1` with its original Ubuntu, QualiMap, and R package versions. (#695, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_fastqvalidator:v0.1.0` with its original Ubuntu package and fastQValidator source versions. (#668, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_cutadapt_1.18:v032219` with its original Ubuntu and Python package versions. (#664, @kelly-sovacool)
+- Restore the recipes for rebuilding `ccbr_fastq_screen_0.13.0:v2.0` and `ccbr_fastq_screen_0.14.1:v1.0` with their original parent images and package versions. (#638, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_fastqc_0.11.9:v1.1` with its original parent image and package versions. (#637, @kelly-sovacool)
+- Restore the recipe for rebuilding `ncigb_cutadapt_v1.18:latest` with its original parent image and Python package versions. (#616, @kelly-sovacool)
+- Restore the recipes for rebuilding `ccbr_multiqc_1.15:v1` and `ccbr_multiqc_1.15:v2` with their original parent images and Python package versions. (#615, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_homer_4.11:v1` with its original base image layers and package versions. (#626, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_chipseeker:1.1.2` with its original parent image and conda package versions. (#669, @kelly-sovacool)
 - Restore the recipes for rebuilding `ccbr_diffbind:v1`, `ccbr_manorm:v1` and `consensus_peaks:v1.1` with their original Ubuntu, CPAN and conda package versions. (#650, #651, #652, @kelly-sovacool)
