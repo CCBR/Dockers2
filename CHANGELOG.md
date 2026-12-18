@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_homer_4.11:v1` with its original base image layers and package versions. (#626, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_circexplorer:v1.0` with its original parent image and package versions. (#614, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_star_2.7.6a:latest` with its original Ubuntu package versions. (#613, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_preseq:v0.0.1` with its original Ubuntu package versions. (#612, @kelly-sovacool)
