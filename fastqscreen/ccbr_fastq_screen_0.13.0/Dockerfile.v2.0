@@ -18,18 +18,19 @@ RUN mkdir /tmp/debs && \
     diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
     test -z "$(dpkg --audit)" && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.wget-hsts
 
 # The original ran `cpanm GD::Graph::bars`; these are the distributions it installed.
-ADD --checksum=sha256:b4f3f63b80f680a421332d8851ddbe5a8e72fcaa74d5d1d98f3c8cc4a3ece293 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Sub-Uplevel-0.2800.tar.gz /tmp/cpan/
-ADD --checksum=sha256:6c23113e87bad393308c90a207013e505f659274736638d8c79bac9c67cc3e19 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Capture-Tiny-0.48.tar.gz /tmp/cpan/
-ADD --checksum=sha256:156b13f07764f766d8b45a43728f2439af81a3512625438deab783b7883eb533 https://cpan.metacpan.org/authors/id/E/EX/EXODIST/Test-Exception-0.43.tar.gz /tmp/cpan/
-ADD --checksum=sha256:886ecbf85cfe94f4135ee5689c4847a9ae783ecb99e6759e12c734f2dd6116bc https://cpan.metacpan.org/authors/id/M/MV/MVERB/GDTextUtil-0.86.tar.gz /tmp/cpan/
-ADD --checksum=sha256:b96f5c10b656c17d16ab65a1777c908297b028d3b6815f6d54b2337f006bfa4f https://cpan.metacpan.org/authors/id/R/RU/RUZ/GDGraph-1.54.tar.gz /tmp/cpan/
-RUN cd /tmp/cpan && \
-    cpanm --mirror file:///nonexistent --mirror-only \
-        ./Sub-Uplevel-0.2800.tar.gz ./Capture-Tiny-0.48.tar.gz ./Test-Exception-0.43.tar.gz \
-        ./GDTextUtil-0.86.tar.gz ./GDGraph-1.54.tar.gz && \
+ADD --checksum=sha256:b4f3f63b80f680a421332d8851ddbe5a8e72fcaa74d5d1d98f3c8cc4a3ece293 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Sub-Uplevel-0.2800.tar.gz /tmp/cpan/authors/id/D/DA/DAGOLDEN/
+ADD --checksum=sha256:6c23113e87bad393308c90a207013e505f659274736638d8c79bac9c67cc3e19 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Capture-Tiny-0.48.tar.gz /tmp/cpan/authors/id/D/DA/DAGOLDEN/
+ADD --checksum=sha256:156b13f07764f766d8b45a43728f2439af81a3512625438deab783b7883eb533 https://cpan.metacpan.org/authors/id/E/EX/EXODIST/Test-Exception-0.43.tar.gz /tmp/cpan/authors/id/E/EX/EXODIST/
+ADD --checksum=sha256:886ecbf85cfe94f4135ee5689c4847a9ae783ecb99e6759e12c734f2dd6116bc https://cpan.metacpan.org/authors/id/M/MV/MVERB/GDTextUtil-0.86.tar.gz /tmp/cpan/authors/id/M/MV/MVERB/
+ADD --checksum=sha256:b96f5c10b656c17d16ab65a1777c908297b028d3b6815f6d54b2337f006bfa4f https://cpan.metacpan.org/authors/id/R/RU/RUZ/GDGraph-1.54.tar.gz /tmp/cpan/authors/id/R/RU/RUZ/
+# Install from a local mirror so cpanm records the same .meta install metadata as the original.
+RUN cpanm --mirror file:///tmp/cpan --mirror-only \
+        D/DA/DAGOLDEN/Sub-Uplevel-0.2800.tar.gz D/DA/DAGOLDEN/Capture-Tiny-0.48.tar.gz \
+        E/EX/EXODIST/Test-Exception-0.43.tar.gz M/MV/MVERB/GDTextUtil-0.86.tar.gz \
+        R/RU/RUZ/GDGraph-1.54.tar.gz && \
     perl -MGD::Graph::bars -e 'print "GD::Graph $GD::Graph::VERSION\n"' && \
     rm -rf /tmp/cpan /root/.cpanm
 
