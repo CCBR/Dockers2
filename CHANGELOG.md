@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_bam2strandedbw:v0.0.1` with its original Ubuntu package versions. (#649, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_tobias:v2` with its original parent image and Python package versions. (#623, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_circexplorer:v1.0` with its original parent image and package versions. (#614, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_star_2.7.6a:latest` with its original Ubuntu package versions. (#613, @kelly-sovacool)
