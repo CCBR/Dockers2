@@ -1,0 +1,64 @@
+# bam2strandedbw Dockerfile (v0.0.1)
+# Recovered from nciccbr/ccbr_bam2strandedbw:v0.0.1
+# (sha256:50c3eb5bd8caec9490386a2f3f3a3acea33adffb92cedcde20ccfd82254d826b).
+# Source: https://github.com/CCBR/Dockers/blob/7432a4fa71a85bd73971c44c9e4fecc9c7fc4fe1/rnaseq/ccbr_bam2strandedbw/Dockerfile
+# Ubuntu packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER <vishal.koparde@nih.gov>, <kuhnsa@nih.gov>
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2/ucsc/
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:51650de9a87e47b87eaed3d2dd4680ef60fec90bba11ae629441355f5a4faff8 https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20201027ubuntu0.18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:048d0f4c0138b41df07a329544df55b0424adf8cfb30f4daf21124897090ba39 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:5fd3a2e6f62b8c2a402ad805b47db07cce0d659b97fbcff4d03860eb0e377905 https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.6_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (samtools, bedtools, parallel, locales, bc, wget
+# and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt2/ucsc
+
+# Get a controlled release of UCSC tool from my mirror: https://github.com/skchronicles/ucsc_mirror/
+# Pinned to the mirror commit whose binaries match the original image.
+ADD --checksum=sha256:92bbf563f2fa24bf085fd56653dbe825ee94caef143a92753d599d5f9a18d7a1 https://github.com/skchronicles/ucsc_mirror/raw/3a1b08886165bd20ad589b76c31c23dfb78f2926/bedSort /opt2/ucsc/bedSort
+ADD --checksum=sha256:39d5474dcbbdc2128f4f890488c9de4d5af8acf36b1e3cdfbca61e2fecf4005b https://github.com/skchronicles/ucsc_mirror/raw/3a1b08886165bd20ad589b76c31c23dfb78f2926/bedGraphToBigWig /opt2/ucsc/bedGraphToBigWig
+RUN chmod a+rx /opt2/ucsc/*
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+ENV PATH="/opt2/ucsc":$PATH
+
+# Silencing demand GNU parallel citation
+# Users of this Docker Image must agree to citing GNU Parallel
+RUN yes 'will cite' | parallel --citation
+
+RUN samtools --version | head -1 | grep -qx 'samtools 1.7' && \
+    bedtools --version | grep -qx 'bedtools v2.26.0' && \
+    (bedSort 2>&1 || true) | grep -q '^bedSort' && \
+    (bedGraphToBigWig 2>&1 || true) | grep -q '^bedGraphToBigWig'
+
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2

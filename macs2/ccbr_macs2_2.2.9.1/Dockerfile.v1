@@ -1,0 +1,26 @@
+# Restored from CCBR/Dockers@09a2e70dd1f7dc22dc7794707978f9b374f93db1:chipseq/ccbr_macs2_2.2.9.1/Dockerfile.v1
+# (byte-identical to /opt2/Dockerfile_ccbr_macs2.v1 in nciccbr/ccbr_macs2_2.2.9.1:v1
+# sha256:633f860eb6adb6464f8d3e9300783c132268ec43bb8db22ba9403f5b97c1e75d).
+# The parent is pinned to the original v5 base digest and the Python packages to the versions
+# installed in the original image.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v5@sha256:e4450dda335155de9a3398425bf7f66c6acf97a184e591c117ed96d1312329b5
+
+# build time variables
+ARG BUILD_DATE="000000"
+ENV BUILD_DATE=${BUILD_DATE}
+ARG BUILD_TAG="000000"
+ENV BUILD_TAG=${BUILD_TAG}
+ARG REPONAME="000000"
+ENV REPONAME=${REPONAME}
+
+RUN pip install MACS2==2.2.9.1 && \
+    macs2 --version
+
+# Save Dockerfile in the docker
+COPY Dockerfile.v1 /opt2/Dockerfile_ccbr_macs2.v1
+RUN chmod a+r /opt2/Dockerfile_ccbr_macs2.v1
+
+# cleanup
+WORKDIR /data2
+RUN apt-get clean && apt-get purge \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*

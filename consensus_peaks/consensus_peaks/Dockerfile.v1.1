@@ -1,0 +1,117 @@
+# Restored from CCBR/Dockers@09a2e70dd1f7dc22dc7794707978f9b374f93db1:chipseq/consensus_peaks/Dockerfile
+# and environment.txt (both byte-identical to the copies embedded in nciccbr/consensus_peaks:v1.1
+# sha256:e7f13c65bc2bf3a704b9ac07a0cf7ddd634c6616efcba1d98f045c384cb8b767).
+# Rebuild inputs are pinned to the original image's installed software versions:
+# - Ubuntu focal-20231003 base (same root filesystem layer as the original);
+# - apt packages from the Ubuntu snapshot archive at 20231130T195000Z;
+# - FindBin 1.53 from CPAN (installed by `cpanm FindBin` in the original);
+# - Miniforge3 23.3.1-1 and the exact conda packages recorded in the original conda-meta
+#   (environment.lock.txt, an explicit lock file).
+FROM ubuntu:focal-20231003@sha256:ed4a42283d9943135ed87d4ee34e542f7f5ad9ecf2f244870e23122f703f91c2
+
+# build time variables
+ARG BUILD_DATE="000000"
+ENV BUILD_DATE=${BUILD_DATE}
+ARG BUILD_TAG="000000"
+ENV BUILD_TAG=${BUILD_TAG}
+ARG REPONAME="000000"
+ENV REPONAME=${REPONAME}
+
+RUN mkdir -p /opt2 && mkdir -p /data2
+ENV TZ=America/New_York
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Use the Ubuntu archive as it was when the original image was built.
+# The base image has no CA certificates yet; apt still verifies the signed snapshot indexes.
+RUN cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+    sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/20231130T195000Z/#' /etc/apt/sources.list && \
+    printf 'Acquire::Check-Valid-Until "false";\nAcquire::https::snapshot.ubuntu.com::Verify-Peer "false";\n' > /etc/apt/apt.conf.d/99snapshot
+
+RUN apt update && apt-get -y upgrade
+# Set the locale
+RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+		locales build-essential cmake cpanminus && \
+	localedef -i en_US -f UTF-8 en_US.UTF-8
+
+# install basic dependencies with apt-get
+RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential \
+	figlet \
+	g++ \
+	gcc \
+	gfortran \
+	git \
+	libatlas-base-dev \
+	libblas-dev \
+	libboost-dev \
+	libbz2-dev \
+	libcurl4-openssl-dev \
+	libexpat1-dev \
+	libfreetype6-dev \
+	libgd-dev \
+	libgd-perl \
+	libglib2.0-dev \
+    libgpgme11-dev \
+	libgs-dev \
+	libgsl-dev \
+	libgsl0-dev \
+	libhtml-template-compiled-perl \
+	libicu-dev \
+	libjudy-dev \
+	liblapack-dev \
+	liblzma-dev \
+	libmysqlclient-dev \
+	libncurses-dev \
+	libopenmpi-dev \
+	libpng-dev \
+	librtmp-dev \
+    libseccomp-dev \
+	libssl-dev \
+	libtool \
+	libxml-libxml-debugging-perl \
+	libxml-opml-simplegen-perl \
+	libxml2-dev \
+	libxslt-dev \
+	make \
+	manpages-dev \
+	openjdk-17-jre-headless \
+	parallel \
+	pigz \
+    pkg-config \
+	python3-pip \
+    python3-dev \
+	rsync \
+    squashfs-tools \
+	unzip \
+    uuid-dev \
+	wget \
+	zlib1g \
+	zlib1g-dev \
+	zlibc
+
+# Term::ReadLine is provided by Perl; FindBin is pinned to the version in the original image.
+RUN cpanm https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.53.tar.gz Term::ReadLine
+
+# Install conda and give write permissions to conda folder
+RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
+    wget --quiet "https://github.com/conda-forge/miniforge/releases/download/23.3.1-1/Miniforge3-23.3.1-1-Linux-x86_64.sh" -O ~/miniforge3.sh && \
+    echo "b3e14bd70f99bc8959445fad3532128a6af36c5e77bc62226db0e80d1df0e9e9  /root/miniforge3.sh" | sha256sum -c - && \
+    /bin/bash ~/miniforge3.sh -b -p /opt2/conda && \
+    rm ~/miniforge3.sh && chmod 777 -R /opt2/conda/
+ENV PATH="/opt2/conda/bin:$PATH"
+
+# install R packages from conda (environment.txt lists the original top-level specs)
+COPY environment.txt environment.lock.txt /data2/
+RUN conda install -y --file /data2/environment.lock.txt && \
+    Rscript -e 'for (p in c("DT", "dplyr", "doFuture", "future", "future.apply", "ggplot2", "glue", "janitor", "knitr", "lubridate", "purrr", "readr", "rlang", "scales", "stringr", "tibble", "tidyr")) library(p, character.only = TRUE)'
+ENV R_LIBS_USER=/opt2/conda/lib/R/library/
+
+# Save Dockerfile in the docker
+COPY Dockerfile.v1.1 /opt2/Dockerfile_consensus_peaks.v1.1
+RUN chmod a+r /opt2/Dockerfile_consensus_peaks.v1.1
+
+# cleanup
+WORKDIR /data2
+RUN mv /etc/apt/sources.list.orig /etc/apt/sources.list && rm /etc/apt/apt.conf.d/99snapshot && \
+    apt-get clean && apt-get purge \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
