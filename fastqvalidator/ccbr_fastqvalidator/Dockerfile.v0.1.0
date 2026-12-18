@@ -1,33 +1,22 @@
 # Recovered from nciccbr/ccbr_fastqvalidator:v0.1.0.
 # Source: /opt/Dockerfile.0.1.0 embedded in the original image (built 2019-08-29).
 
-# Fetch the original Ubuntu packages and sources in a separate stage; the 2019 base has no downloader.
-FROM nciccbr/ccbr_ubuntu_base_20.04:v1.0@sha256:6bfd0177f4dc5af9c4d2dba304df0ebb38fcffe9bc1b14cd81ace33cbe3627b6 AS fetch
-COPY debs_v0.1.0.tsv /tmp/debs.tsv
-RUN mkdir /debs && \
-    while read -r filename checksum url; do \
-        wget --tries=3 --timeout=60 -q "$url" -O "/debs/$filename" && \
-        echo "$checksum  /debs/$filename" | sha256sum -c - || exit 1; \
-    done < /tmp/debs.tsv
-# The original cloned master on 2019-08-29; pin the commits recorded in its .git directories.
-RUN apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git && \
-    mkdir /src && \
-    git clone https://github.com/statgen/fastQValidator.git /src/fastQValidator && \
-    git -C /src/fastQValidator reset --hard 6d619a34749e9d33c34ef0d3e0e87324ca77f320 && \
-    git clone https://github.com/statgen/libStatGen.git /src/libStatGen && \
-    git -C /src/libStatGen reset --hard fae4fca874b3b78bf9b61c0eae080c15edd976a4 && \
-    git -C /src/libStatGen remote set-url origin git://github.com/statgen/libStatGen.git
-
 # ubuntu:16.04 as of 2019-07; its layers are identical to the original image's base.
 FROM ubuntu@sha256:93b34b7632eed4e9909cf7a140e162cdf1bbd984aef49b24cb1f7e0d6e2d67d0
 
 RUN mkdir -p /data && mkdir -p /opt
 
-COPY --from=fetch /debs /tmp/debs
+COPY debs_v0.1.0.tsv /tmp/debs.tsv
 COPY dpkg_v0.1.0.txt /tmp/dpkg.expected
+# The base has no HTTPS downloader, so apt's own helper fetches the original packages
+# over plain HTTP; each file is verified against its recorded sha256.
 # Install only the packages recorded in the original image; no current apt repository may fill a gap.
-RUN DEBIAN_FRONTEND=noninteractive apt-get \
+RUN mkdir /tmp/debs && chown _apt /tmp/debs && \
+    while read -r filename checksum url; do \
+        /usr/lib/apt/apt-helper download-file "$url" "/tmp/debs/$filename" "SHA256:$checksum" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
         -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
         install -y --no-install-recommends /tmp/debs/*.deb && \
     dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
@@ -36,9 +25,14 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-COPY --from=fetch /src /opt
+# The original cloned master on 2019-08-29; pin the commits recorded in its .git directories.
+# `make cloneLib` used git://github.com, which GitHub no longer serves, so libStatGen is added here.
+ADD --keep-git-dir=true https://github.com/statgen/fastQValidator.git#6d619a34749e9d33c34ef0d3e0e87324ca77f320 /opt/fastQValidator
+ADD --keep-git-dir=true https://github.com/statgen/libStatGen.git#fae4fca874b3b78bf9b61c0eae080c15edd976a4 /opt/libStatGen
 WORKDIR /opt/fastQValidator
-RUN make cloneLib && make
+RUN test "$(git rev-parse HEAD)" = 6d619a34749e9d33c34ef0d3e0e87324ca77f320 && \
+    test "$(git -C /opt/libStatGen rev-parse HEAD)" = fae4fca874b3b78bf9b61c0eae080c15edd976a4 && \
+    make cloneLib && make
 ENV PATH=$PATH:/opt/fastQValidator/bin
 RUN printf '@r1\nACGTACGTACGT\n+\nIIIIIIIIIIII\n' > /tmp/smoke.fq && \
     fastQValidator --file /tmp/smoke.fq && \
