@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_ucsc:v1-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/76a6f1f1345eaadd035a925f40630dd6435671d0/ucsc/ccbr_ucsc/Dockerfile.v1
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/659aac6c1088113d7b8b9af8d1498208b5edb98c/ucsc/ccbr_ucsc/Dockerfile.v1
 
 
-Built on: 2026-12-18_17:34:42 
+Built on: 2026-12-18_17:54:14 
 
 Build tag: v1-dev 
 
