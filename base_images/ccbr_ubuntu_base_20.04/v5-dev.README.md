@@ -1,13 +1,13 @@
 ## CCBR/Dockers2 nciccbr/ccbr_ubuntu_base_20.04:v5-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/9f9e975fb86d7d1891ad591787808a7d7b0bd0f6/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v5
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/5c8736b2ebf0116735257d2e64cc205b29c737cf/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v5
 
 
-Built on: 2026-12-17_22:10:27 
+Built on: 2026-12-18_17:22:50 
 
 Build tag: v5-dev 
 
-Base image: ubuntu:20.04 
+Base image: ubuntu:20.04@sha256:554e40b15453c788ec799badf0f1ad05c3e5c735b53f940feb8f27cf2ec570c5 
 
 Platforms: linux/amd64 
 
@@ -24,7 +24,7 @@ Dockerfile path in repo: base_images/ccbr_ubuntu_base_20.04/Dockerfile.v5
 | bwa | NOTINDOCKER |
 | cutadapt | NOTINDOCKER |
 | git | 2.25.1 |
-| java | 1.8.0_452 |
+| java | 1.8.0_362 |
 | multiqc | NOTINDOCKER |
 | parallel | 20161222 |
 | pigz | 2.4 |
