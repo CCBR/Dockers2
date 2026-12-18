@@ -1,9 +1,10 @@
 ## Dockers2 development version
 
-- Restore the recipes for rebuilding `ccbr_ubuntu_base_20.04` `v5`, `v6`, `v6.1`, and `v7` with their original Ubuntu, conda, and Python package versions. (#601, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_tobias:v2` with its original parent image and Python package versions. (#623, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_circexplorer:v1.0` with its original parent image and package versions. (#614, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_star_2.7.6a:latest` with its original Ubuntu package versions. (#613, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_preseq:v0.0.1` with its original Ubuntu package versions. (#612, @kelly-sovacool)
+- Restore the recipes for rebuilding `ccbr_ubuntu_base_20.04` `v5`, `v6`, `v6.1`, and `v7` with their original Ubuntu, conda, and Python package versions. (#601, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_rseqc_4.0.0:v3` with its original Python package versions. (#602, @kelly-sovacool)
 - Restore `ccbr_python:v0.0.1` with its original Ubuntu and Python package versions. (#582, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccrgb_qctools:v4.0`. (#583, @kelly-sovacool)

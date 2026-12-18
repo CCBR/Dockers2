@@ -1,0 +1,33 @@
+# Recovered from nciccbr/ccbr_fastqc_0.11.9:v1.1.
+# Source: CCBR/Dockers@34c39ba common/ccbr_fastqc_0.11.9/Dockerfile, which the original image copied to /opt2/Dockerfile.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v1.0@sha256:6bfd0177f4dc5af9c4d2dba304df0ebb38fcffe9bc1b14cd81ace33cbe3627b6
+
+COPY debs_v1.1.tsv /tmp/debs.tsv
+COPY dpkg_v1.1.txt /tmp/dpkg.expected
+# Install only the packages recorded in the original image; no current apt repository may fill a gap.
+RUN mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 -q "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+ADD --checksum=sha256:15510a176ef798e40325b717cac556509fb218268cfdb9a35ea6776498321369 https://www.bioinformatics.babraham.ac.uk/projects/fastqc/fastqc_v0.11.9.zip /opt2/
+COPY Dockerfile.v1.1 /opt2/Dockerfile
+
+WORKDIR /opt2
+RUN unzip fastqc_v0.11.9.zip
+WORKDIR /opt2/FastQC
+RUN chmod 755 fastqc && \
+    ln -s /opt2/FastQC/fastqc /usr/local/bin/fastqc && \
+    fastqc --version
+
+WORKDIR /data2
+MAINTAINER vishal.koparde@nih.gov
