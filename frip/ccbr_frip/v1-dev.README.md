@@ -1,0 +1,34 @@
+## CCBR/Dockers2 nciccbr/ccbr_frip:v1-dev
+
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/659aac6c1088113d7b8b9af8d1498208b5edb98c/frip/ccbr_frip/Dockerfile.v1
+
+
+Built on: 2026-12-18_17:54:15 
+
+Build tag: v1-dev 
+
+Base image: nciccbr/ccbr_ubuntu_base_20.04:v5@sha256:e4450dda335155de9a3398425bf7f66c6acf97a184e591c117ed96d1312329b5 
+
+Platforms: linux/amd64 
+
+Dockerfile path in repo: frip/ccbr_frip/Dockerfile.v1 
+
+
+| Tool | Version |
+|---------|---------|
+| bcftools | NOTINDOCKER |
+| bedops | 2.4.37 typical |
+| bedtools | v2.27.1 |
+| bowtie | 1.2.3 |
+| bowtie2 | 2.3.5.1 |
+| bwa | NOTINDOCKER |
+| cutadapt | NOTINDOCKER |
+| git | 2.25.1 |
+| java | 1.8.0_362 |
+| multiqc | NOTINDOCKER |
+| parallel | 20161222 |
+| pigz | 2.4 |
+| python2 | 2.7.18 |
+| python3 | 3.8.10 |
+| samtools | 1.10 |
+| vcftools | 0.1.16 |

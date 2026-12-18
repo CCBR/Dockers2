@@ -1,0 +1,32 @@
+# Restored from CCBR/Dockers@09a2e70dd1f7dc22dc7794707978f9b374f93db1:common/ccbr_chipseeker/Dockerfile
+# and environment.txt (both byte-identical to the copies embedded in nciccbr/ccbr_chipseeker:1.1.2
+# sha256:2bb45c26df94471a38d7a72a60cfec179b0955a6e77a901a7af6ce3c9f433f84).
+# The parent is pinned to the exact base image used by the original, and the conda packages are
+# pinned to the exact builds recorded in the original conda-meta (environment.lock.txt, an
+# explicit lock file).
+FROM nciccbr/ccbr_ubuntu_base_20.04:v6.1@sha256:9d84460889ebb349eaf9d79f921f4dec8f81d8fd682f7368da7faad70e14591b
+
+# build time variables
+ARG BUILD_DATE="000000"
+ENV BUILD_DATE=${BUILD_DATE}
+ARG BUILD_TAG="000000"
+ENV BUILD_TAG=${BUILD_TAG}
+ARG REPONAME="000000"
+ENV REPONAME=${REPONAME}
+
+# install R packages with conda (environment.txt lists the original top-level specs)
+COPY environment.txt environment.lock.txt /data2/
+RUN conda install -y --file /data2/environment.lock.txt && \
+    Rscript -e 'library(ChIPseeker); library(org.Hs.eg.db); library(TxDb.Hsapiens.UCSC.hg38.knownGene)'
+ENV R_LIBS_USER=/opt2/conda/lib/R/library/
+
+# cleanup etc
+# Save Dockerfile in the docker
+COPY Dockerfile.1.1.2 /opt2/Dockerfile_ccbr_chipseeker.1.1.2
+RUN chmod a+r /opt2/Dockerfile_ccbr_chipseeker.1.1.2
+ENV PATH="/opt2/:$PATH"
+RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    apt-get autoclean && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/{apt,dpkg,cache,log}/
+WORKDIR /data2
