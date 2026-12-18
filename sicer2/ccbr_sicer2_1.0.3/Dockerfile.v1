@@ -14,7 +14,7 @@ ARG REPONAME="000000"
 ENV REPONAME=${REPONAME}
 
 RUN pip install SICER2==1.0.3 && \
-    sicer --version
+    sicer --help
 
 # Save Dockerfile in the docker
 COPY Dockerfile.v1 /opt2/Dockerfile_ccbr_sicer2.v1
