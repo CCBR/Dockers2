@@ -2,10 +2,10 @@
 
 - Restore the recipe for rebuilding `ccbr_kraken_v2.1.1:v0.0.1` with its original Ubuntu package versions and Krona taxonomy. (#653, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_bam2strandedbw:v0.0.1` with its original Ubuntu package versions. (#649, @kelly-sovacool)
-- Restore the recipe for rebuilding `ccbr_picard_2.27.5:v1` with its original Ubuntu, conda, and Python package versions. (#659, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_tobias:v2` with its original parent image and Python package versions. (#623, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_circexplorer:v1.0` with its original parent image and package versions. (#614, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_star_2.7.6a:latest` with its original Ubuntu package versions. (#613, @kelly-sovacool)
+- Restore the recipe for rebuilding `ccbr_picard_2.27.5:v1` with its original Ubuntu, conda, and Python package versions. (#659, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_preseq:v0.0.1` with its original Ubuntu package versions. (#612, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_rseqc_4.0.0:v3` with its original Python package versions. (#602, @kelly-sovacool)
 - Restore `ccbr_python:v0.0.1` with its original Ubuntu and Python package versions. (#582, @kelly-sovacool)
