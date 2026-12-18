@@ -1,5 +1,5 @@
 # Pinned rebuild of nciccbr/ccbr_ubuntu_base_20.04:v6
-# (original linux/amd64 manifest sha256:81b2417749b0fb9767e5debeb5cc7c2c56861321f01f92844af5a0e773398de5).
+# (original linux/amd64 manifest sha256:81b2417749b0fb9767e5debeb5cc7c2c56861321f01f92844af5a0e773398de5, built 2024-02-08).
 FROM ubuntu:20.04@sha256:a4fab1802f08df089c4b2e0a1c8f1a06f573bd1775687d07fef4076d3a2e4900
 LABEL maintainer "Vishal Koparde *(kopardev on GitHub)*"
 LABEL github_handle="kopardev"
