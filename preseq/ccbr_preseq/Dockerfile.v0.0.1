@@ -1,0 +1,49 @@
+# Recovered from nciccbr/ccbr_preseq:v0.0.1
+# (sha256:bf988dcd2ce3ed5c5fa7651dd72b36f29f490318ddee44ba6cdd27d1fe0d90c4).
+# Source: https://github.com/CCBR/Dockers/tree/09a2e70dd1f7dc22dc7794707978f9b374f93db1/chipseq/ccbr_preseq
+# Ubuntu packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190307@sha256:f2557f94cac1cc4509d0483cb6e302da841ecd6f82eb2e91dc7ba6cfd0c580ab
+MAINTAINER vishal.koparde@nih.gov
+
+RUN mkdir -p /data && mkdir -p /opt
+
+# Bootstrap a downloader from checksummed packages; wget is purged afterwards.
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:336c4c6875f647a1e96fdda6bbb47c6bb56dbed0d30c73838fb0fb1890ef6ab6 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.0g-2ubuntu4.3_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages; no current apt repository may fill a gap.
+# Each download is verified by SHA-256, so certificate validation is not relied on.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --no-check-certificate --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    DEBIAN_FRONTEND=noninteractive dpkg --purge wget && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt
+# Original preseq v2.0.3 release tarball (same SHA-256 as the file in the archived build context).
+ADD --checksum=sha256:747ddd4227515a96a45fcff0709f26130386bff3458c829c7bc1f3306b4f3d91 https://github.com/smithlabcode/preseq/releases/download/v2.0.3/preseq_v2.0.3.tar.bz2 /opt/
+RUN tar xjvf preseq_v2.0.3.tar.bz2
+WORKDIR /opt/preseq
+RUN make all && (./preseq 2>&1 || true) | grep -q 'preseq'
+ENV PATH=/opt/preseq:$PATH
+
+COPY argparse.bash /opt
+COPY ccbr_chipseq_preseq.bash /opt
+COPY ccbr_nrf.py /opt
+COPY Dockerfile.v0.0.1 /opt/Dockerfile
+
+RUN chmod a+x /opt/*.bash
+ENV PATH=/opt:$PATH
+WORKDIR /data
