@@ -1,0 +1,47 @@
+# Recovered from nciccbr/ccbr_fastq_screen_0.14.1:v1.0.
+# Source: CCBR/Dockers@c1f41f6 common/ccbr_fastq_screen_0.14.1/Dockerfile, which the original image copied to /opt2/Dockerfile.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v1.0@sha256:6bfd0177f4dc5af9c4d2dba304df0ebb38fcffe9bc1b14cd81ace33cbe3627b6
+
+COPY debs_v1.0.tsv /tmp/debs.tsv
+COPY dpkg_v1.0.txt /tmp/dpkg.expected
+# Install only the packages recorded in the original image; no current apt repository may fill a gap.
+RUN mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 -q "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# The original ran `cpanm GD::Graph::bars`; these are the distributions it installed.
+ADD --checksum=sha256:b4f3f63b80f680a421332d8851ddbe5a8e72fcaa74d5d1d98f3c8cc4a3ece293 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Sub-Uplevel-0.2800.tar.gz /tmp/cpan/
+ADD --checksum=sha256:6c23113e87bad393308c90a207013e505f659274736638d8c79bac9c67cc3e19 https://cpan.metacpan.org/authors/id/D/DA/DAGOLDEN/Capture-Tiny-0.48.tar.gz /tmp/cpan/
+ADD --checksum=sha256:156b13f07764f766d8b45a43728f2439af81a3512625438deab783b7883eb533 https://cpan.metacpan.org/authors/id/E/EX/EXODIST/Test-Exception-0.43.tar.gz /tmp/cpan/
+ADD --checksum=sha256:886ecbf85cfe94f4135ee5689c4847a9ae783ecb99e6759e12c734f2dd6116bc https://cpan.metacpan.org/authors/id/M/MV/MVERB/GDTextUtil-0.86.tar.gz /tmp/cpan/
+ADD --checksum=sha256:b96f5c10b656c17d16ab65a1777c908297b028d3b6815f6d54b2337f006bfa4f https://cpan.metacpan.org/authors/id/R/RU/RUZ/GDGraph-1.54.tar.gz /tmp/cpan/
+RUN cd /tmp/cpan && \
+    cpanm --mirror file:///nonexistent --mirror-only \
+        ./Sub-Uplevel-0.2800.tar.gz ./Capture-Tiny-0.48.tar.gz ./Test-Exception-0.43.tar.gz \
+        ./GDTextUtil-0.86.tar.gz ./GDGraph-1.54.tar.gz && \
+    perl -MGD::Graph::bars -e 'print "GD::Graph $GD::Graph::VERSION\n"' && \
+    rm -rf /tmp/cpan /root/.cpanm
+
+# The original added this release tarball, then copied an identical archive copy over it (same sha256).
+ADD --checksum=sha256:42985e9edc3178008db3f5e914153609cdadb1b880ba2c9214fa1181ba71b4b3 https://github.com/StevenWingett/FastQ-Screen/archive/refs/tags/v0.14.1.tar.gz /opt2/
+COPY Dockerfile.v1.0 /opt2/Dockerfile
+WORKDIR /opt2
+RUN tar xzvf v0.14.1.tar.gz
+WORKDIR /opt2/FastQ-Screen-0.14.1
+RUN chmod 755 fastq_screen
+ENV PATH="/opt2/FastQ-Screen-0.14.1":$PATH
+RUN fastq_screen --version
+
+WORKDIR /data2
+
+MAINTAINER vishal.koparde@nih.gov
