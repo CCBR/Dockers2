@@ -66,8 +66,9 @@ RUN mkdir /tmp/buildinfo && \
     rm -rf /tmp/buildinfo
 ENV PATH="/opt2/hisat2-2.2.1":$PATH
 
+# RSEM 1.3.3's scripts still report "RSEM v1.3.1" (as in the original image).
 RUN /opt2/STAR-2.7.8a/source/STAR --version | grep -qx '2.7.8a' && \
-    rsem-calculate-expression --version | grep -q 'v1.3.3' && \
+    rsem-calculate-expression --version | grep -q 'RSEM v1.3.1' && \
     hisat2 --version | head -1 | grep -q 'version 2.2.1' && \
     R --version | head -1 | grep -q 'R version 3.6.3'
 
