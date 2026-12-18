@@ -1,0 +1,89 @@
+# Recovered from nciccbr/ccbr_ucsc:v1 (built 2023-11-02 on ccbr_ubuntu_base_20.04:v6.1 as it existed then).
+# Original recipes: CCBR/Dockers common/ccbr_ucsc/Dockerfile (commit 67f031e, branch ucsc-bedsort) and
+# common/ccbr_ubuntu_base_20.04/Dockerfile.v6.1 (commit 8b2da78). The historical v6.1 base no longer
+# exists under that tag, so its steps are inlined here with every package input pinned.
+FROM ubuntu:focal-20231003@sha256:218bb51abbd1864df8be26166f847547b3851a89999ca7bfceb85ca9b5d2e95d
+LABEL maintainer="Vishal Koparde *(kopardev on GitHub)*"
+LABEL github_handle="kopardev"
+
+ENV BUILD_DATE=2023-11-02
+ENV BUILD_TAG=v1
+ENV REPONAME=ccbr_ucsc
+
+RUN mkdir -p /opt2 && mkdir -p /data2
+ENV TZ=America/New_York
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Resolve Ubuntu packages from the archive snapshot taken when the original base was built.
+# Release files are still verified with the Ubuntu archive GPG key.
+COPY dpkg_v1.txt /opt2/dpkg_v1.txt
+RUN cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+    S=https://snapshot.ubuntu.com/ubuntu/20231031T140900Z && \
+    printf 'deb %s focal main restricted universe multiverse\ndeb %s focal-updates main restricted universe multiverse\ndeb %s focal-backports main restricted universe multiverse\ndeb %s focal-security main restricted universe multiverse\n' $S $S $S $S > /etc/apt/sources.list && \
+    printf 'Acquire::https::Verify-Peer "false";\nAcquire::https::Verify-Host "false";\n' > /etc/apt/apt.conf.d/99snapshot && \
+    apt-get update && apt-get -y upgrade && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        locales build-essential cmake cpanminus && \
+    localedef -i en_US -f UTF-8 en_US.UTF-8 && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        bcftools bedops bedtools bowtie bowtie2 bwa bzip2 curl figlet g++ gcc gfortran git \
+        imagemagick libatlas-base-dev libblas-dev libboost-dev libbz2-dev libcurl4-openssl-dev \
+        libexpat1-dev libfreetype6-dev libgd-dev libgd-perl libgs-dev libgsl-dev libgsl0-dev \
+        libhtml-template-compiled-perl libicu-dev libjudy-dev liblapack-dev liblzma-dev \
+        libmysqlclient-dev libncurses-dev libopenmpi-dev libpng-dev librtmp-dev libssl-dev libtool \
+        libxml-libxml-debugging-perl libxml-opml-simplegen-perl libxml2-dev libxslt-dev make \
+        manpages-dev openjdk-8-jdk parallel pigz python2.7 python3-pip python3-dev rsync samtools \
+        unzip vim vcftools wget zlib1g zlib1g-dev zlibc && \
+    apt-get install -y r-base r-base-dev r-base-core && \
+    dpkg-query -W -f='${db:Status-Status} ${Package}:${Architecture} ${Version}\n' | \
+        awk '$1 == "installed" {print $2, $3}' | LC_ALL=C sort > /opt2/dpkg.actual && \
+    diff -u /opt2/dpkg_v1.txt /opt2/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    mv /etc/apt/sources.list.orig /etc/apt/sources.list && \
+    rm /etc/apt/apt.conf.d/99snapshot /opt2/dpkg_v1.txt /opt2/dpkg.actual
+
+# FindBin 1.53 is the CPAN release cpanm installed in the original (Term::ReadLine was already current).
+ADD --checksum=sha256:b6cfaf240758780de3c69c3996230f692a5436e03b26ae020852b82b52721245 \
+    https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.53.tar.gz /root/FindBin-1.53.tar.gz
+RUN cpanm /root/FindBin-1.53.tar.gz && rm -rf /root/FindBin-1.53.tar.gz /root/.cpanm
+
+# Miniforge3 23.3.1-1 was the latest release when the original base was built.
+ADD --checksum=sha256:b3e14bd70f99bc8959445fad3532128a6af36c5e77bc62226db0e80d1df0e9e9 \
+    https://github.com/conda-forge/miniforge/releases/download/23.3.1-1/Miniforge3-23.3.1-1-Linux-x86_64.sh /root/miniforge3.sh
+RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
+    /bin/bash ~/miniforge3.sh -b -p /opt2/conda && \
+    rm ~/miniforge3.sh && chmod 777 -R /opt2/conda/
+
+RUN ln -s /usr/bin/python3.8 /usr/bin/python \
+    && ln -s /usr/bin/python2.7 /usr/bin/python2
+
+COPY pip_constraints_v1.txt /root/pip_constraints_v1.txt
+RUN python3 -m pip install --upgrade -c /root/pip_constraints_v1.txt pip && \
+    pip3 install -c /root/pip_constraints_v1.txt numpy scipy argparse pandas pysam biopython && \
+    pip3 freeze --path /usr/local/lib/python3.8/dist-packages | sed 's/_/-/g' | LC_ALL=C sort -f > /root/pip.actual && \
+    grep -v -E '^(pip|argparse)==' /root/pip_constraints_v1.txt | sed 's/_/-/g' | LC_ALL=C sort -f > /root/pip.expected && \
+    diff -u /root/pip.expected /root/pip.actual && \
+    pip3 --version | grep -q '^pip 23.3.1 ' && \
+    rm /root/pip_constraints_v1.txt /root/pip.actual /root/pip.expected
+
+COPY Dockerfile.v1 /opt2/Dockerfile_ccbr_ucsc.v1
+RUN chmod a+r /opt2/Dockerfile_ccbr_ucsc.v1
+COPY argparse.bash /opt2
+RUN chmod -R a+rx /opt2/argparse.bash
+ENV PATH="/opt2/:$PATH"
+ENV PATH=$PATH:/opt2/conda/bin
+RUN conda config --add channels r
+RUN conda config --add channels bioconda
+
+# Replaces `conda upgrade conda` and `mamba install -c bioconda ucsc-bedsort` with the exact
+# package builds recorded in the original image's conda-meta.
+COPY conda_v1.txt /root/conda_v1.txt
+RUN conda install -y --file /root/conda_v1.txt && \
+    conda list --explicit --md5 | grep '^https' | LC_ALL=C sort > /root/conda.actual && \
+    grep '^https' /root/conda_v1.txt | LC_ALL=C sort | diff -u - /root/conda.actual && \
+    test -x /opt2/conda/bin/bedSort && \
+    rm /root/conda_v1.txt /root/conda.actual
+
+WORKDIR /data2
+RUN apt-get clean && apt-get purge \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
