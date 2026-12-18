@@ -1,13 +1,13 @@
 ## CCBR/Dockers2 nciccbr/ccbr_ubuntu_base_20.04:v7-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/9f9e975fb86d7d1891ad591787808a7d7b0bd0f6/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v7
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/5c8736b2ebf0116735257d2e64cc205b29c737cf/base_images/ccbr_ubuntu_base_20.04/Dockerfile.v7
 
 
-Built on: 2026-12-17_22:10:38 
+Built on: 2026-12-18_17:23:01 
 
 Build tag: v7-dev 
 
-Base image: ubuntu:20.04 
+Base image: ubuntu:20.04@sha256:e5a6aeef391a8a9bdaee3de6b28f393837c479d8217324a2340b64e45a81e0ef 
 
 Platforms: linux/amd64 
 
@@ -24,11 +24,11 @@ Dockerfile path in repo: base_images/ccbr_ubuntu_base_20.04/Dockerfile.v7
 | bwa | NOTINDOCKER |
 | cutadapt | NOTINDOCKER |
 | git | 2.25.1 |
-| java | 1.8.0_452 |
+| java | 1.8.0_422 |
 | multiqc | NOTINDOCKER |
 | parallel | 20161222 |
 | pigz | 2.4 |
 | python2 | 2.7.18 |
-| python3 | 3.14.7 |
+| python3 | 3.12.7 |
 | samtools | 1.10 |
 | vcftools | 0.1.16 |
