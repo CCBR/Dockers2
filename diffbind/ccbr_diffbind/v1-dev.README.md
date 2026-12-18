@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_diffbind:v1-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/6b30bf3b46363b50d2c7a1d542c977febbbee0b1/diffbind/ccbr_diffbind/Dockerfile.v1
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/b774017dc08abddbeb374106049b63a960940a34/diffbind/ccbr_diffbind/Dockerfile.v1
 
 
-Built on: 2026-12-18_17:16:30 
+Built on: 2026-12-18_18:32:30 
 
 Build tag: v1-dev 
 
