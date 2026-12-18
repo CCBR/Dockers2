@@ -122,6 +122,7 @@ def test_invalid_image_names_or_tags_fail(path, tmp_path):
         (["v0.9.3", "v1", "v2"], "v2"),
         (["v1.0.0-rc.2", "v1", "v1.0.0-rc.10"], "v1"),
         (["v1", "v1.0.1"], "v1.0.1"),
+        (["v2", "latest", "v10"], "latest"),
     ],
 )
 def test_latest_tag_uses_numeric_version_order(tags, expected):

@@ -169,6 +169,8 @@ def dockerfiles(root: Path) -> list[PurePosixPath]:
 
 
 def version_key(tag: str) -> tuple:
+    if tag == "latest":
+        return (float("inf"),), True, (), tag
     match = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-([a-zA-Z0-9_.-]+))?", tag)
     if not match:
         raise ValueError(f"Cannot determine the latest numeric version for tag {tag!r}")
