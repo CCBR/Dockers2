@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_frip:v1-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/a64ae93cd26dccecde3adfaeaf299645fa22e2d8/frip/ccbr_frip/Dockerfile.v1
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/c0817e9822636d025391e138e0ab982fa1b4b1b7/frip/ccbr_frip/Dockerfile.v1
 
 
-Built on: 2026-12-18_16:55:41 
+Built on: 2026-12-18_17:53:58 
 
 Build tag: v1-dev 
 
