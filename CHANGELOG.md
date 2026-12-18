@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_build_rnaseq:v0.0.1` with its original Ubuntu and Python package versions. (#667, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_rstat:v0.0.1` with its original Ubuntu and Python package versions. (#658, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_bbtools_38.87:v0.0.1` with its original Ubuntu package versions. (#656, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_kraken_v2.1.1:v0.0.1` with its original Ubuntu package versions and Krona taxonomy. (#653, @kelly-sovacool)

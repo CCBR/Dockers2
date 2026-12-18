@@ -1,0 +1,95 @@
+# ccbr_build_rnaseq Dockerfile (v0.0.1)
+# Recovered from nciccbr/ccbr_build_rnaseq:v0.0.1
+# (sha256:abe49476cd5b44ec77d02edfcfb8e0287d025d56c291196a1a411898b9804081).
+# Source: https://github.com/CCBR/Dockers/blob/b971d2fd5f35b44e07807776b9472ea7595cf1eb/rnaseq/ccbr_build_rnaseq/Dockerfile
+# Ubuntu and Python packages are pinned to the versions installed in the original image.
+FROM ubuntu:bionic-20190612@sha256:eb70667a801686f914408558660da753cde27192cd036148e58258819b927395
+
+MAINTAINER <vishal.koparde@nih.gov>, <kuhnsa@nih.gov>
+
+RUN mkdir -p /data2
+RUN mkdir -p /opt2/ucsc/
+
+# Bootstrap the downloader using original packages, not a current apt repository.
+ADD --checksum=sha256:0eef06ee5c975fdf029b7b26d12701441cfd22c556927772b236f2bc5b39cc2e https://launchpad.net/ubuntu/+archive/primary/+files/ca-certificates_20210119~18.04.1_all.deb /tmp/bootstrap/
+ADD --checksum=sha256:e629a5a55218956c4be5709b1afe0dc5e104dec6a5e6b7c4d12add4fd6c4f652 https://launchpad.net/ubuntu/+archive/primary/+files/libpsl5_0.19.1-5build1_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:a516bc4ccd2b1f09d1e4ce7ea11c3b4986cfe3bc07b448eac6090f59c1ed0129 https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1-1ubuntu2.1~18.04.8_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:a45d82b1e535707ed31af599e12111449becd6c9714cd8b50a82044508da0f3a https://launchpad.net/ubuntu/+archive/primary/+files/openssl_1.1.1-1ubuntu2.1~18.04.8_amd64.deb /tmp/bootstrap/
+ADD --checksum=sha256:ccf494f932e83e08b218702b9c2fc00cfcdf697ab0c7b3af62e94f99e427f048 https://launchpad.net/ubuntu/+archive/primary/+files/wget_1.19.4-1ubuntu2.2_amd64.deb /tmp/bootstrap/
+COPY debs_v0.0.1.tsv /tmp/debs.tsv
+COPY dpkg_v0.0.1.txt /tmp/dpkg.expected
+# Install only the original packages (wget, python, bedtools, samtools,
+# python3, python3-pip, locales
+# and their dependencies); no current apt repository may fill a gap.
+RUN DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/bootstrap/*.deb && \
+    mkdir /tmp/debs && \
+    while read -r filename checksum url; do \
+        wget --tries=3 --timeout=60 "$url" -O "/tmp/debs/$filename" && \
+        echo "$checksum  /tmp/debs/$filename" | sha256sum -c - || exit 1; \
+    done < /tmp/debs.tsv && \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+        install -y /tmp/debs/*.deb && \
+    dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    test -z "$(dpkg --audit)" && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+WORKDIR /opt2/ucsc
+
+# Get a controlled release of UCSC tool from my mirror: https://github.com/skchronicles/ucsc_mirror/
+# Pinned to the mirror commit whose binaries match the original image.
+ADD --checksum=sha256:92bbf563f2fa24bf085fd56653dbe825ee94caef143a92753d599d5f9a18d7a1 https://github.com/skchronicles/ucsc_mirror/raw/3a1b08886165bd20ad589b76c31c23dfb78f2926/bedSort /opt2/ucsc/bedSort
+ADD --checksum=sha256:6b7cd4113a0b850b98701cfac9dac5ced0932a6f4571b0170634f8140c322b8c https://github.com/skchronicles/ucsc_mirror/raw/3a1b08886165bd20ad589b76c31c23dfb78f2926/genePredToBed /opt2/ucsc/genePredToBed
+ADD --checksum=sha256:45b00291dd21680a92075c23814a0cbb7a54e43b3064c427e5c564e2c9d1b29f https://github.com/skchronicles/ucsc_mirror/raw/3a1b08886165bd20ad589b76c31c23dfb78f2926/gtfToGenePred /opt2/ucsc/gtfToGenePred
+RUN chmod a+rx /opt2/ucsc/*
+
+# Pip install required Python dependencies
+## argparse
+## Bio
+## HTSeq
+## numpy
+## scipy
+## pysam
+# Every wheel below is byte-identical to the files installed in the original image.
+ADD --checksum=sha256:37fd50e056e2aed635dec96594606f0286640489b0db0ce7607f7e51890372d5 https://files.pythonhosted.org/packages/fe/ef/60d7ba03b5c442309ef42e7d69959f73aacccd0d86008362a681c4698e83/pip-21.0.1-py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:195f099c2c0c39518b6df921ab2b3cc43a601896018fc61909ac8385d5878866 https://files.pythonhosted.org/packages/76/02/8b606c4aa92ff61b5eda71d23b499ab1de57d5e818be33f77b01a6f435a8/biopython-1.78-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:719a74fb9e33b9bd44cc7f3a8d94bc35e4049deebe19ba7d8e108280cfd59830 https://files.pythonhosted.org/packages/5e/a0/5f06e1e1d463903cf0c0eebeb751791119ed7a4b3737fdc9a77f1cdfb51f/certifi-2020.12.5-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:f864054d66fd9118f2e67044ac8981a54775ec5b67aed0441892edb553d21da5 https://files.pythonhosted.org/packages/19/c7/fa589626997dd07bd87d9269342ccb74b1720384a4d739a1872bd84fbe68/chardet-4.0.0-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:76ea1f31ff05107694a581d025009228b9af1bf789b2ee8d92c7b6fdbe247952 https://files.pythonhosted.org/packages/1d/6f/33e96c35e81e78a42fc95dd6537e0447166e789f0a9b97cadced2fff3c0b/HTSeq-0.13.5-cp36-cp36m-manylinux2010_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:b97d804b1e9b523befed77c48dacec60e6dcb0b5391d57af6a65a312a90648c0 https://files.pythonhosted.org/packages/a2/38/928ddce2273eaa564f6f50de919327bf3a00f091b5baba8dfa9460f3a8a8/idna-2.10-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:a4646724fba402aa7504cd48b4b50e783296b5e10a524c7a6da62e4a8ac9698d https://files.pythonhosted.org/packages/14/32/d3fa649ad7ec0b82737b92fefd3c4dd376b0bb23730715124569f38f3a08/numpy-1.19.5-cp36-cp36m-manylinux2010_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:107eca9050d8140910b5ea5c5a9e66313e1155eb44cc180e10f48f9cb71e8095 https://files.pythonhosted.org/packages/87/a1/73e80a7a873f3fb0e52d368a4343eb9882b737c932b95020d82251f1087e/pysam-0.16.0.1-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:c210084e36a42ae6b9219e00e48287def368a26d03a048ddad7bfee44f75871e https://files.pythonhosted.org/packages/29/c1/24814557f1d22c56d50280771a17307e6bf87b70727d975fd6b2ce6b014a/requests-2.25.1-py2.py3-none-any.whl /tmp/wheels/
+ADD --checksum=sha256:368c0f69f93186309e1b4beb8e26d51dd6f5010b79264c0f1e9ca00cd92ea8c9 https://files.pythonhosted.org/packages/c8/89/63171228d5ced148f5ced50305c89e8576ffc695a90b58fe5bb602b910c2/scipy-1.5.4-cp36-cp36m-manylinux1_x86_64.whl /tmp/wheels/
+ADD --checksum=sha256:2f4da4594db7e1e110a944bb1b551fdf4e6c136ad42e4234131391e21eb5b0df https://files.pythonhosted.org/packages/09/c6/d3e3abe5b4f4f16cf0dfc9240ab7ce10c2baa0e268989a4e3ec19e90c84e/urllib3-1.26.4-py2.py3-none-any.whl /tmp/wheels/
+RUN pip3 install --no-index --upgrade /tmp/wheels/pip-21.0.1-py3-none-any.whl
+RUN pip3 install --no-index --find-links /tmp/wheels biopython==1.78 certifi==2020.12.5 chardet==4.0.0 HTSeq==0.13.5 idna==2.10 numpy==1.19.5 pysam==0.16.0.1 requests==2.25.1 scipy==1.5.4 urllib3==1.26.4 && \
+    rm -rf /tmp/wheels /root/.cache/pip
+# bio==0.4.1 has been deleted from PyPI, and its released wheel contained modules that were never
+# committed to https://github.com/ialbert/bio, so it cannot be rebuilt. Restore its installed files
+# from the immutable original image instead.
+COPY --from=nciccbr/ccbr_build_rnaseq@sha256:abe49476cd5b44ec77d02edfcfb8e0287d025d56c291196a1a411898b9804081 /usr/local/lib/python3.6/dist-packages/biorun /usr/local/lib/python3.6/dist-packages/biorun
+COPY --from=nciccbr/ccbr_build_rnaseq@sha256:abe49476cd5b44ec77d02edfcfb8e0287d025d56c291196a1a411898b9804081 /usr/local/lib/python3.6/dist-packages/bio-0.4.1.dist-info /usr/local/lib/python3.6/dist-packages/bio-0.4.1.dist-info
+COPY --from=nciccbr/ccbr_build_rnaseq@sha256:abe49476cd5b44ec77d02edfcfb8e0287d025d56c291196a1a411898b9804081 /usr/local/bin/bio /usr/local/bin/comm.py /usr/local/bin/uniq.py /usr/local/bin/
+RUN pip3 check && \
+    pip3 --version | grep -q '^pip 21.0.1 ' && \
+    test "$(pip3 show bio | sed -n 's/^Version: //p')" = 0.4.1 && \
+    python3 -c 'import biorun, Bio, HTSeq, numpy, scipy, pysam'
+
+# Set environment variable(s)
+# Configure "locale", see https://github.com/rocker-org/rocker/issues/19
+RUN echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen en_US.utf8 \
+    && /usr/sbin/update-locale LANG=en_US.UTF-8
+
+# Add UCSC tools to PATH
+ENV PATH="/opt2/ucsc":$PATH
+
+RUN samtools --version | head -1 | grep -qx 'samtools 1.7' && \
+    bedtools --version | grep -qx 'bedtools v2.26.0' && \
+    python3 -c "import HTSeq; assert HTSeq.__version__ == '0.13.5'"
+
+COPY Dockerfile.v0.0.1 /opt2/Dockerfile
+WORKDIR /data2
