@@ -1,9 +1,9 @@
 ## CCBR/Dockers2 nciccbr/ccbr_rseqc_4.0.0:v3-dev
 
-Dockerfile source: https://github.com/CCBR/Dockers2/blob/666fe539c055192797dc225364a35b18a63c28fb/rseqc/ccbr_rseqc_4.0.0/Dockerfile.v3
+Dockerfile source: https://github.com/CCBR/Dockers2/blob/919275ccdba5609e0b0ed655c6d53d2bbae1fb9e/rseqc/ccbr_rseqc_4.0.0/Dockerfile.v3
 
 
-Built on: 2026-12-17_22:15:15 
+Built on: 2026-12-17_22:21:41 
 
 Build tag: v3-dev 
 
