@@ -1,0 +1,188 @@
+# Recovered from nciccbr/ccbr_khmer_3.0.0:v1
+# (sha256:db191abe6bf00b83828cb552dda43c6b712b105bfb6099f53245a6be6e28a27a).
+# Source: https://github.com/CCBR/Dockers/tree/9472e0ea5b28c2a5d82fcea7af78ecf203f83883/common/ccbr_khmer_3.0.0
+# The original was built FROM nciccbr/ccbr_ubuntu_base_20.04:v6 as built on 2023-10-03 from
+# https://github.com/CCBR/Dockers/blob/258430cf697f9422b4f26a4075146548ec9e300d/common/ccbr_ubuntu_base_20.04/Dockerfile.v6.
+# That base tag has since been overwritten, so its layers are rebuilt here with the
+# original Ubuntu snapshot, Miniforge installer, Python packages, and conda packages.
+FROM ubuntu:focal-20230801@sha256:33a5cc25d22c45900796a1aca487ad7a7cb09f09ea00b779e3b2026b4fc2faba
+LABEL maintainer "Vishal Koparde *(kopardev on GitHub)*"
+LABEL github_handle="kopardev"
+
+# build time variables
+ARG BUILD_DATE="000000"
+ENV BUILD_DATE=${BUILD_DATE}
+ARG BUILD_TAG="000000"
+ENV BUILD_TAG=${BUILD_TAG}
+ARG REPONAME="000000"
+ENV REPONAME=${REPONAME}
+
+RUN mkdir -p /opt2 && mkdir -p /data2
+ENV TZ=America/New_York
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Use the Ubuntu archive as it was when the original base was built.
+# The CA bundle is only used by apt during the build and is removed afterwards.
+ADD --checksum=sha256:23c2469e2a568362a62eecf1b49ed90a15621e6fa30e29947ded3436422de9b9 https://curl.se/ca/cacert-2023-08-22.pem /etc/apt/snapshot-ca.crt
+RUN chmod 644 /etc/apt/snapshot-ca.crt && \
+    cp /etc/apt/sources.list /etc/apt/sources.list.orig && \
+    sed -i -e 's|http://archive.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20231003T154400Z/|' \
+        -e 's|http://security.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20231003T154400Z/|' \
+        /etc/apt/sources.list && \
+    printf 'Acquire::https::CAInfo "/etc/apt/snapshot-ca.crt";\nAcquire::Check-Valid-Until "false";\n' \
+        > /etc/apt/apt.conf.d/99snapshot
+
+RUN apt update && apt-get -y upgrade
+# Set the locale
+# FindBin 1.53 was the CPAN release installed in the original; Term::ReadLine was already up to date.
+ADD --checksum=sha256:b6cfaf240758780de3c69c3996230f692a5436e03b26ae020852b82b52721245 https://cpan.metacpan.org/authors/id/T/TO/TODDR/FindBin-1.53.tar.gz /tmp/FindBin-1.53.tar.gz
+RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+		locales build-essential cmake cpanminus && \
+	localedef -i en_US -f UTF-8 en_US.UTF-8 && \
+	cpanm /tmp/FindBin-1.53.tar.gz && \
+	rm /tmp/FindBin-1.53.tar.gz
+
+RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        bcftools \
+	bedops \
+	bedtools \
+	bowtie \
+	bowtie2 \
+	bwa \
+	bzip2 \
+	curl \
+	figlet \
+	g++ \
+	gcc \
+	gfortran \
+	git \
+	imagemagick \
+	libatlas-base-dev \
+	libblas-dev \
+	libboost-dev \
+	libbz2-dev \
+	libcurl4-openssl-dev \
+	libexpat1-dev \
+	libfreetype6-dev \
+	libgd-dev \
+	libgd-perl \
+	libgs-dev \
+	libgsl-dev \
+	libgsl0-dev \
+	libhtml-template-compiled-perl \
+	libicu-dev \
+	libjudy-dev \
+	liblapack-dev \
+	liblzma-dev \
+	libmysqlclient-dev \
+	libncurses-dev \
+	libopenmpi-dev \
+	libpng-dev \
+	librtmp-dev \
+	libssl-dev \
+	libtool \
+	libxml-libxml-debugging-perl \
+	libxml-opml-simplegen-perl \
+	libxml2-dev \
+	libxslt-dev \
+	make \
+	manpages-dev \
+	openjdk-8-jdk \
+	parallel \
+	pigz \
+	python2.7 \
+	python3-pip \
+        python3-dev \
+	rsync \
+        samtools \
+	unzip \
+        vim \
+	vcftools \
+	wget \
+	zlib1g \
+	zlib1g-dev \
+	zlibc
+
+# Install conda and give write permissions to conda folder
+# Miniforge3 23.3.1-1 was the latest release when the original base was built.
+ADD --checksum=sha256:b3e14bd70f99bc8959445fad3532128a6af36c5e77bc62226db0e80d1df0e9e9 https://github.com/conda-forge/miniforge/releases/download/23.3.1-1/Miniforge3-23.3.1-1-Linux-x86_64.sh /root/miniforge3.sh
+RUN echo 'export PATH=/opt2/conda/bin:$PATH' > /etc/profile.d/conda.sh && \
+    /bin/bash ~/miniforge3.sh -b -p /opt2/conda && \
+    rm ~/miniforge3.sh && chmod 777 -R /opt2/conda/
+
+#fix python
+RUN ln -s /usr/bin/python3.8 /usr/bin/python \
+	&& ln -s /usr/bin/python2.7 /usr/bin/python2
+
+RUN python3 -m pip install --upgrade pip==23.2.1 && \
+	pip3 install \
+		Cython==3.0.2 argparse==1.4.0 numpy==1.24.4 pandas==2.0.3 \
+		pysam==0.21.0 python-dateutil==2.8.2 pytz==2023.3.post1 \
+		scipy==1.10.1 six==1.16.0 tzdata==2023.3
+
+#install R
+RUN apt-get install -y r-base r-base-dev r-base-core
+
+COPY dpkg_v1.txt /tmp/dpkg.expected
+RUN dpkg-query -W -f='${Package}:${Architecture} ${Version}\n' | LC_ALL=C sort > /tmp/dpkg.actual && \
+    diff -u /tmp/dpkg.expected /tmp/dpkg.actual && \
+    rm /tmp/dpkg.expected /tmp/dpkg.actual
+
+# cleanup etc
+# Save Dockerfile in the docker
+COPY Dockerfile_ccbr_ubuntu_base_20.04.v6 /opt2/Dockerfile_ccbr_ubuntu_base_20.04.v6
+RUN chmod a+r /opt2/Dockerfile_ccbr_ubuntu_base_20.04.v6
+COPY argparse.bash /opt2
+RUN chmod -R a+rx /opt2/argparse.bash
+ENV PATH="/opt2/:$PATH"
+# conda
+ENV PATH=$PATH:/opt2/conda/bin
+RUN conda config --add channels r
+RUN conda config --add channels bioconda
+
+# Replaces `conda upgrade conda` in the base with the exact conda packages it installed in the
+# original image, then installs the exact packages that `mamba install -c bioconda khmer=3.0.0a3 python=3.8`
+# added. The original mamba step can no longer be solved against current repodata, so the static
+# micromamba from the same libmamba release installs those packages explicitly. The replaced packages and
+# the noarch Python packages are removed first so that the noarch packages are relinked for Python 3.8,
+# as mamba did in the original.
+ADD --checksum=sha256:20d040d8f966b0e0370c2097b0bf101e21f941a9e7a1a871e3b2016d22a203a3 https://conda.anaconda.org/conda-forge/linux-64/micromamba-1.4.2-2.tar.bz2 /tmp/micromamba.tar.bz2
+COPY conda_base_v1.txt conda_v1.txt /tmp/
+RUN conda install -y --file /tmp/conda_base_v1.txt && \
+    tar -xjf /tmp/micromamba.tar.bz2 -C /tmp bin/micromamba && \
+    cd /opt2/conda/conda-meta && \
+    installed=$(for f in *.json; do echo "${f%-*-*}"; done) && \
+    noarch=$(for f in $(grep -l -E '"noarch": *"python"' *.json); do echo "${f%-*-*}"; done) && \
+    cd / && \
+    grep -v -x -F -f /tmp/conda_base_v1.txt /tmp/conda_v1.txt > /tmp/conda_khmer.txt && \
+    khmer=$(sed -E 's#\#.*##; s#.*/##; s#\.(conda|tar\.bz2)$##; s#-[^-]+-[^-]+$##' /tmp/conda_khmer.txt) && \
+    remove=$(printf '%s\n' $noarch $khmer | sort -u | grep -x -F "$installed") && \
+    echo '@EXPLICIT' > /tmp/conda_relink.txt && \
+    for n in $noarch; do grep -E "/$n-[^-]+-[^-]+\.(conda|tar\.bz2)#" /tmp/conda_v1.txt; done | \
+        cat - /tmp/conda_khmer.txt | sort -u >> /tmp/conda_relink.txt && \
+    cat /tmp/conda_relink.txt && \
+    /tmp/bin/micromamba remove -y -r /opt2/conda -p /opt2/conda --force $remove && \
+    /tmp/bin/micromamba install -y -r /opt2/conda -p /opt2/conda -f /tmp/conda_relink.txt && \
+    rm -rf /opt2/conda/lib/python3.10 /tmp/bin /tmp/micromamba.tar.bz2 && \
+    grep -v '^@' /tmp/conda_v1.txt | LC_ALL=C sort > /tmp/conda.expected && \
+    conda list --explicit --md5 | grep -v -e '^#' -e '^@' | LC_ALL=C sort > /tmp/conda.actual && \
+    diff -u /tmp/conda.expected /tmp/conda.actual && \
+    rm /tmp/conda_base_v1.txt /tmp/conda_v1.txt /tmp/conda_khmer.txt /tmp/conda_relink.txt /tmp/conda.expected /tmp/conda.actual
+
+RUN apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    apt-get autoclean && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/{apt,dpkg,cache,log}/ && \
+    mv /etc/apt/sources.list.orig /etc/apt/sources.list && \
+    rm /etc/apt/apt.conf.d/99snapshot /etc/apt/snapshot-ca.crt
+
+# Save Dockerfile in the docker
+COPY Dockerfile.v1 /opt2/Dockerfile_ccbr_khmer_3.0.0.v1
+RUN chmod a+r /opt2/Dockerfile_ccbr_khmer_3.0.0.v1
+
+# cleanup
+WORKDIR /data2
+RUN apt-get clean && apt-get purge \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
+    /opt2/conda/bin/python -c 'import khmer; print(khmer.__version__)' | grep -q 3.0.0a3 && \
+    /opt2/conda/bin/load-into-counting.py --version
