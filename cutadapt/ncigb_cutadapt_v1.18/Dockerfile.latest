@@ -1,0 +1,19 @@
+# Recovered from nciccbr/ncigb_cutadapt_v1.18:latest
+# (sha256:88745d839a2ebbb773cb2e78da57e86dc58190e0a84010f7d5a832d290bd76ab).
+# Source: CCRGeneticsBranch/AWS_MVP_HPC@dfe4184ace54b952f00fd6bb7e95d07a4d69c3f1
+# dockers/ccrgb_cutadapt_v1.18/Dockerfile (formerly dockers/ncigb_cutadapt_v1.18), which is
+# byte-identical to /opt2/Dockerfile in the original image. The adapter FASTA is identical to
+# CCBR/Dockers@df52505f0b89580b5496fad9e380d3152d953ea7 common/ccbr_cutadapt_1.18.
+# The parent and Python packages are pinned to the versions in the original image.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v1.4@sha256:77cfdab63f813934722df5bc105bbe13330c918250bd4fd655998a2d87ab9b3d
+
+# install cutadapt
+RUN pip3 install cutadapt==1.18 xopen==1.5.0 isal==0.11.1 && \
+    cutadapt --version
+COPY TruSeq_and_nextera_adapters.consolidated.fa /opt2
+
+# cleanup etc
+COPY Dockerfile.latest /opt2/Dockerfile
+RUN chmod -R a+rX /opt2
+WORKDIR /data2
+RUN apt-get clean
