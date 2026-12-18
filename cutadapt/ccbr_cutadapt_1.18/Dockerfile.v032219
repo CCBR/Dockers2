@@ -10,7 +10,7 @@ RUN mkdir -p /data /opt
 COPY debs_v032219.tsv /tmp/debs.tsv
 COPY dpkg_v032219.txt /tmp/dpkg.expected
 # The base has no HTTPS downloader, so apt's own helper fetches the original packages
-# over plain HTTP; each file is verified against its recorded sha256.
+# over plain HTTP from the Launchpad librarian; each file is verified against its recorded sha256.
 # Install only the packages recorded in the original image; no current apt repository may fill a gap.
 RUN mkdir /tmp/debs && chown _apt /tmp/debs && \
     while read -r filename checksum url; do \
