@@ -1,5 +1,6 @@
 ## Dockers2 development version
 
+- Restore the recipe for rebuilding `ccbr_homer_4.11:v1` with its original base image layers and package versions. (#626, @kelly-sovacool)
 - Restore the recipe for rebuilding `ccbr_chipseeker:1.1.2` with its original parent image and conda package versions. (#669, @kelly-sovacool)
 - Restore the recipes for rebuilding `ccbr_diffbind:v1`, `ccbr_manorm:v1` and `consensus_peaks:v1.1` with their original Ubuntu, CPAN and conda package versions. (#650, #651, #652, @kelly-sovacool)
 - Restore the recipes for rebuilding `ccbr_deeptools_3.5.3:v1`, `ccbr_macs2_2.2.9.1:v1`, `ccbr_sicer2_1.0.3:v1` and `ccbr_frip:v1` with their original parent image and Python package versions. (#630, #631, #632, #633, @kelly-sovacool)
