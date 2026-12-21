@@ -1,0 +1,24 @@
+# Reconstruct nciccbr/ccbr_clear:2 (sha256:55627649e3b7bb55222d3c4cbb8b3bf9d6f8b366a958c7621d4986cc531559c5).
+# The original image history matches CHARLIE@d23568e:docker/clear/Dockerfile.
+FROM nciccbr/ccbr_ubuntu_base_20.04:v6@sha256:81b2417749b0fb9767e5debeb5cc7c2c56861321f01f92844af5a0e773398de5
+
+# These are the only Ubuntu packages added or upgraded after the original base.
+ADD --checksum=sha256:f4e206eabf9ecd76ed34732d0cd50e3ef966d1474619a7eee9c579ab2ef93096 https://snapshot.ubuntu.com/ubuntu/20240912T211009Z/pool/main/g/git/git_2.25.1-1ubuntu3.13_amd64.deb /tmp/clear-debs/
+ADD --checksum=sha256:a4d7c7e000acb44efe58a83aad752129e84be66637137ee402cb08140ae129fa https://snapshot.ubuntu.com/ubuntu/20240912T211009Z/pool/universe/b/boost1.67/libboost1.67-tools-dev_1.67.0-17ubuntu8_amd64.deb /tmp/clear-debs/
+RUN dpkg -i /tmp/clear-debs/*.deb && \
+    rm -rf /tmp/clear-debs
+
+WORKDIR /data2
+COPY environment.2.lock.txt /tmp/environment.2.lock.txt
+ENV CONDA_ENV=clear
+RUN conda create -y -n "${CONDA_ENV}" --file /tmp/environment.2.lock.txt && \
+    rm /tmp/environment.2.lock.txt && \
+    echo "conda activate ${CONDA_ENV}" >> ~/.bashrc
+
+ENV PATH="/opt2/conda/envs/clear/bin:$PATH"
+RUN python -m pip install --no-deps --no-cache-dir 'git+https://github.com/YangLab/CLEAR.git@64bc22d52d99466a044848992fd0d775a983d60c'
+
+ENV PATH="/opt2:$PATH"
+RUN chmod -R a+rX /opt2 && \
+    python -c 'import pybedtools, pysam' && \
+    circ_quant -h
